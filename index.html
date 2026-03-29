@@ -1,0 +1,3272 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#1a0a00">
+<title>I Coloni di Catan</title>
+<link rel="manifest" href="manifest.json">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700;900&family=Cinzel+Decorative:wght@400;700&family=IM+Fell+English:ital@0;1&display=swap" rel="stylesheet">
+<style>
+:root {
+  --gold: #d4a017;
+  --gold-light: #f0c040;
+  --gold-dark: #8a6500;
+  --parchment: #f5e6c8;
+  --parchment-dark: #c8a87a;
+  --ink: #2c1a00;
+  --ink-light: #5c3a10;
+  --wood: #6b3a1f;
+  --wood-dark: #3d1f0a;
+  --sea: #1a4a7a;
+  --sea-light: #2a6aaa;
+  --bg: #0d0500;
+
+  --lumber: #2d5a1b;
+  --brick: #8b2500;
+  --ore: #4a4a6a;
+  --grain: #c8a000;
+  --wool: #5a9a2a;
+  --desert-c: #c8a87a;
+
+  --road-w: 10px;
+}
+
+* { margin:0; padding:0; box-sizing:border-box; }
+
+body {
+  background: var(--bg);
+  font-family: 'IM Fell English', serif;
+  color: var(--parchment);
+  min-height: 100vh;
+  overflow: hidden;
+}
+
+body::before {
+  content:'';
+  position:fixed;
+  inset:0;
+  background:
+    radial-gradient(ellipse at 20% 20%, rgba(100,60,10,0.3) 0%, transparent 60%),
+    radial-gradient(ellipse at 80% 80%, rgba(10,40,80,0.4) 0%, transparent 60%);
+  pointer-events:none;
+  z-index:0;
+}
+
+#app { position:relative; z-index:1; width:100vw; height:100vh; }
+
+/* ===================== SCREENS ===================== */
+.screen { display:none; width:100%; height:100%; }
+.screen.active { display:flex; flex-direction:column; align-items:center; justify-content:center; }
+
+/* TITLE SCREEN */
+#screen-title {
+  background: radial-gradient(ellipse at center, #2a1500 0%, #0d0500 70%);
+  gap: 2rem;
+}
+.title-logo {
+  text-align:center;
+}
+.title-logo h1 {
+  font-family:'Cinzel Decorative', serif;
+  font-size: clamp(2rem,5vw,4rem);
+  color: var(--gold-light);
+  text-shadow: 0 0 30px rgba(212,160,23,0.8), 0 2px 4px rgba(0,0,0,0.9);
+  letter-spacing:0.1em;
+  line-height:1.2;
+}
+.title-logo .subtitle {
+  font-family:'Cinzel', serif;
+  font-size:clamp(0.9rem,2vw,1.4rem);
+  color: var(--parchment-dark);
+  letter-spacing:0.3em;
+  margin-top:0.5rem;
+}
+.title-deco {
+  width:300px; height:3px;
+  background: linear-gradient(90deg, transparent, var(--gold), transparent);
+  margin:0 auto;
+}
+.btn-menu {
+  font-family:'Cinzel', serif;
+  font-size:1.1rem;
+  letter-spacing:0.15em;
+  padding:0.8rem 2.5rem;
+  background: linear-gradient(135deg, #5c3a10, #3d1f0a);
+  color: var(--gold-light);
+  border: 1px solid var(--gold-dark);
+  cursor:pointer;
+  transition: all 0.3s;
+  clip-path: polygon(8px 0%, calc(100% - 8px) 0%, 100% 50%, calc(100% - 8px) 100%, 8px 100%, 0% 50%);
+}
+.btn-menu:hover {
+  background: linear-gradient(135deg, #8a5a1a, #5c3a10);
+  color: var(--gold-light);
+  transform: scale(1.05);
+}
+
+/* SETUP SCREEN */
+#screen-setup {
+  background: radial-gradient(ellipse at center, #1a0d00 0%, #0d0500 70%);
+  overflow-y: auto;
+  padding: 2rem;
+  gap: 1.5rem;
+  align-items:stretch;
+  max-width:700px;
+  margin:0 auto;
+  width:100%;
+}
+.setup-panel {
+  background: rgba(255,220,120,0.06);
+  border: 1px solid rgba(212,160,23,0.3);
+  border-radius:4px;
+  padding:1.2rem 1.5rem;
+}
+.setup-panel h2 {
+  font-family:'Cinzel', serif;
+  color: var(--gold);
+  font-size:1.1rem;
+  letter-spacing:0.1em;
+  margin-bottom:1rem;
+  border-bottom:1px solid rgba(212,160,23,0.2);
+  padding-bottom:0.5rem;
+}
+.player-setup-row {
+  display:flex;
+  align-items:center;
+  gap:0.8rem;
+  margin-bottom:0.7rem;
+  flex-wrap:wrap;
+}
+.player-setup-row label { font-size:0.9rem; color:var(--parchment-dark); min-width:70px; }
+.player-setup-row input[type=text] {
+  background: rgba(0,0,0,0.4);
+  border:1px solid rgba(212,160,23,0.3);
+  color:var(--parchment);
+  padding:0.4rem 0.7rem;
+  font-family:'IM Fell English',serif;
+  font-size:0.9rem;
+  border-radius:3px;
+  width:140px;
+}
+.player-setup-row input[type=text]:focus { outline:none; border-color:var(--gold); }
+.color-picker { display:flex; gap:6px; }
+.color-dot {
+  width:22px; height:22px; border-radius:50%; cursor:pointer;
+  border:2px solid transparent; transition:all 0.2s;
+}
+.color-dot.selected { border-color: #fff; transform:scale(1.2); }
+.type-toggle {
+  display:flex; gap:4px;
+}
+.type-btn {
+  font-family:'Cinzel',serif;
+  font-size:0.7rem;
+  padding:0.3rem 0.7rem;
+  background: rgba(0,0,0,0.3);
+  border:1px solid rgba(212,160,23,0.3);
+  color: var(--parchment-dark);
+  cursor:pointer;
+  border-radius:2px;
+  transition:all 0.2s;
+}
+.type-btn.active {
+  background: rgba(212,160,23,0.2);
+  color:var(--gold-light);
+  border-color:var(--gold);
+}
+.difficulty-select {
+  background: rgba(0,0,0,0.4);
+  border:1px solid rgba(212,160,23,0.3);
+  color:var(--parchment);
+  padding:0.3rem 0.5rem;
+  font-family:'IM Fell English',serif;
+  font-size:0.85rem;
+  border-radius:3px;
+}
+.player-count-btns { display:flex; gap:0.5rem; }
+.cnt-btn {
+  width:36px; height:36px;
+  font-family:'Cinzel',serif;
+  font-size:1rem;
+  background: rgba(0,0,0,0.4);
+  border:1px solid rgba(212,160,23,0.3);
+  color:var(--parchment-dark);
+  cursor:pointer;
+  border-radius:3px;
+  transition:all 0.2s;
+}
+.cnt-btn.active {
+  background: rgba(212,160,23,0.2);
+  color:var(--gold-light);
+  border-color:var(--gold);
+}
+.setup-actions { display:flex; gap:1rem; justify-content:center; }
+
+/* GAME SCREEN */
+#screen-game {
+  display:none;
+  flex-direction:row;
+  align-items:stretch;
+  background: #0a1520;
+  padding:0;
+  overflow:hidden;
+}
+#screen-game.active { display:flex; }
+
+/* LEFT PANEL */
+#left-panel {
+  width: 220px;
+  min-width:180px;
+  background: rgba(10,5,0,0.9);
+  border-right:1px solid rgba(212,160,23,0.2);
+  display:flex;
+  flex-direction:column;
+  overflow-y:auto;
+  padding:0.8rem;
+  gap:0.6rem;
+  flex-shrink:0;
+}
+
+.player-card {
+  background: rgba(255,220,100,0.06);
+  border:1px solid rgba(212,160,23,0.2);
+  border-radius:4px;
+  padding:0.6rem;
+  transition: all 0.3s;
+  cursor:default;
+}
+.player-card.active-player {
+  border-color: var(--gold);
+  background: rgba(212,160,23,0.12);
+  box-shadow: 0 0 12px rgba(212,160,23,0.3);
+}
+.player-card-header {
+  display:flex; align-items:center; gap:0.5rem; margin-bottom:0.4rem;
+}
+.player-dot {
+  width:12px; height:12px; border-radius:50%; flex-shrink:0;
+}
+.player-name {
+  font-family:'Cinzel',serif;
+  font-size:0.8rem;
+  color:var(--gold-light);
+  white-space:nowrap;
+  overflow:hidden;
+  text-overflow:ellipsis;
+}
+.player-vp {
+  font-family:'Cinzel',serif;
+  font-size:0.75rem;
+  color:var(--parchment-dark);
+  margin-left:auto;
+}
+.player-resources {
+  display:flex;
+  flex-wrap:wrap;
+  gap:3px;
+}
+.res-badge {
+  font-size:0.65rem;
+  padding:1px 5px;
+  border-radius:2px;
+  color:#fff;
+  font-family:'Cinzel',serif;
+  font-weight:700;
+}
+.res-badge.lumber { background: var(--lumber); }
+.res-badge.brick { background: var(--brick); }
+.res-badge.ore { background: var(--ore); }
+.res-badge.grain { background: var(--grain); color:#333; }
+.res-badge.wool { background: var(--wool); }
+
+.player-buildings {
+  display:flex; gap:3px; margin-top:3px; font-size:0.65rem; color:var(--parchment-dark);
+}
+
+/* MIDDLE: BOARD */
+#board-area {
+  flex:1;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  overflow:hidden;
+  position:relative;
+}
+
+#catan-board {
+  position:relative;
+  user-select:none;
+}
+
+#catan-board svg {
+  max-width:100%;
+  max-height:100%;
+}
+
+/* TOP HUD */
+#game-hud {
+  position:absolute;
+  top:0; left:0; right:0;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  padding:0.5rem 1rem;
+  background: rgba(0,0,0,0.7);
+  border-bottom:1px solid rgba(212,160,23,0.2);
+  z-index:10;
+}
+.hud-phase {
+  font-family:'Cinzel',serif;
+  font-size:0.85rem;
+  color:var(--gold);
+  letter-spacing:0.1em;
+}
+.hud-turn {
+  font-family:'Cinzel',serif;
+  font-size:0.8rem;
+  color:var(--parchment-dark);
+}
+.hud-timer {
+  font-family:'Cinzel',serif;
+  font-size:1.1rem;
+  color:var(--gold-light);
+  min-width:3rem;
+  text-align:right;
+}
+.hud-timer.urgent { color:#ff4444; animation: pulse 0.5s infinite; }
+
+@keyframes pulse {
+  0%,100% { opacity:1; }
+  50% { opacity:0.5; }
+}
+
+/* RIGHT PANEL */
+#right-panel {
+  width:230px;
+  min-width:190px;
+  background: rgba(10,5,0,0.9);
+  border-left:1px solid rgba(212,160,23,0.2);
+  display:flex;
+  flex-direction:column;
+  overflow-y:auto;
+  padding:0.8rem;
+  gap:0.6rem;
+  flex-shrink:0;
+}
+
+.panel-section {
+  background: rgba(255,220,100,0.04);
+  border:1px solid rgba(212,160,23,0.2);
+  border-radius:4px;
+  padding:0.6rem;
+}
+.panel-section h3 {
+  font-family:'Cinzel',serif;
+  font-size:0.75rem;
+  color:var(--gold);
+  letter-spacing:0.1em;
+  margin-bottom:0.5rem;
+  text-transform:uppercase;
+}
+
+.dice-area {
+  display:flex; gap:0.5rem; align-items:center; justify-content:center;
+  padding:0.5rem;
+}
+.die {
+  width:40px; height:40px;
+  background: linear-gradient(135deg, #f5e6c8, #c8a87a);
+  border:2px solid var(--wood);
+  border-radius:6px;
+  display:flex; align-items:center; justify-content:center;
+  font-family:'Cinzel',serif;
+  font-size:1.2rem;
+  color:var(--ink);
+  font-weight:700;
+  box-shadow: 2px 2px 6px rgba(0,0,0,0.5);
+  transition: transform 0.2s;
+}
+.die.rolling { animation: rollDie 0.4s ease-out; }
+
+@keyframes rollDie {
+  0% { transform: rotate(0deg) scale(0.8); }
+  50% { transform: rotate(180deg) scale(1.2); }
+  100% { transform: rotate(360deg) scale(1); }
+}
+
+.dice-sum {
+  font-family:'Cinzel Decorative',serif;
+  font-size:1.4rem;
+  color:var(--gold-light);
+  text-shadow: 0 0 10px rgba(212,160,23,0.6);
+}
+
+/* ACTION BUTTONS */
+.action-grid {
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:4px;
+}
+.action-btn {
+  font-family:'Cinzel',serif;
+  font-size:0.65rem;
+  letter-spacing:0.05em;
+  padding:0.5rem 0.3rem;
+  background: rgba(0,0,0,0.5);
+  border:1px solid rgba(212,160,23,0.25);
+  color:var(--parchment-dark);
+  cursor:pointer;
+  border-radius:3px;
+  transition:all 0.2s;
+  text-align:center;
+  line-height:1.3;
+}
+.action-btn:hover:not(:disabled) {
+  background: rgba(212,160,23,0.15);
+  color:var(--gold-light);
+  border-color:var(--gold);
+}
+.action-btn:disabled {
+  opacity:0.35;
+  cursor:not-allowed;
+}
+.action-btn.primary {
+  background: rgba(212,160,23,0.2);
+  color:var(--gold-light);
+  border-color:var(--gold);
+  grid-column:1/-1;
+  font-size:0.75rem;
+  padding:0.6rem;
+}
+.action-btn.primary:hover:not(:disabled) {
+  background: rgba(212,160,23,0.35);
+}
+.action-btn.pass-btn {
+  grid-column:1/-1;
+  background: rgba(139,37,0,0.3);
+  color:#ff9977;
+  border-color:#8b2500;
+  font-size:0.75rem;
+}
+.action-btn.pass-btn:hover:not(:disabled) {
+  background: rgba(139,37,0,0.5);
+}
+
+/* TRADE SECTION */
+.trade-offer {
+  display:flex; gap:3px; flex-wrap:wrap;
+}
+.trade-res-btn {
+  font-size:0.6rem;
+  padding:2px 6px;
+  border-radius:2px;
+  border:1px solid rgba(212,160,23,0.3);
+  color:var(--parchment-dark);
+  cursor:pointer;
+  background: rgba(0,0,0,0.4);
+  transition:all 0.2s;
+}
+.trade-res-btn.selected {
+  border-color:var(--gold);
+  color:var(--gold-light);
+  background:rgba(212,160,23,0.1);
+}
+.trade-ratio {
+  font-size:0.7rem;
+  color:var(--parchment-dark);
+  text-align:center;
+  margin:3px 0;
+}
+
+/* LOG */
+#game-log {
+  font-size:0.68rem;
+  color:var(--parchment-dark);
+  max-height:120px;
+  overflow-y:auto;
+  line-height:1.6;
+}
+#game-log .log-entry { padding:1px 0; border-bottom:1px solid rgba(255,255,255,0.05); }
+#game-log .log-entry.important { color:var(--gold-light); }
+
+/* MY RESOURCES (current player) */
+.my-res-grid {
+  display:grid;
+  grid-template-columns: repeat(5,1fr);
+  gap:4px;
+  text-align:center;
+}
+.my-res-item { font-size:0.65rem; }
+.my-res-item .res-icon { font-size:1rem; }
+.my-res-item .res-name { color:var(--parchment-dark); display:block; }
+.my-res-item .res-count {
+  font-family:'Cinzel',serif;
+  font-size:0.9rem;
+  color:var(--gold-light);
+}
+
+/* BOARD ELEMENTS */
+.hex-tile {
+  cursor:default;
+  transition: filter 0.2s;
+}
+.hex-tile:hover .hex-bg { filter: brightness(1.2); }
+
+.settlement-spot {
+  cursor:pointer;
+  transition: all 0.2s;
+}
+.settlement-spot circle.spot-ring {
+  fill: rgba(255,255,255,0.0);
+  stroke: transparent;
+  stroke-width:2;
+}
+.settlement-spot.available circle.spot-ring {
+  fill: rgba(255,255,255,0.15);
+  stroke: rgba(255,255,255,0.6);
+}
+.settlement-spot.available:hover circle.spot-ring {
+  fill: rgba(255,255,200,0.3);
+  stroke: #fff;
+}
+
+.road-spot {
+  cursor:pointer;
+  opacity:0;
+  transition: opacity 0.2s;
+}
+.road-spot.available { opacity:1; }
+.road-spot rect { fill:rgba(255,255,255,0.2); }
+.road-spot:hover rect { fill:rgba(255,255,200,0.4); }
+
+/* MODALS */
+.modal-overlay {
+  position:fixed;
+  inset:0;
+  background: rgba(0,0,0,0.75);
+  display:none;
+  align-items:center;
+  justify-content:center;
+  z-index:100;
+}
+.modal-overlay.active { display:flex; }
+.modal-box {
+  background: linear-gradient(135deg, #1a0d00, #0d0500);
+  border:1px solid var(--gold-dark);
+  border-radius:6px;
+  padding:1.5rem 2rem;
+  min-width:300px;
+  max-width:500px;
+  max-height:80vh;
+  overflow-y:auto;
+  position:relative;
+}
+.modal-box h2 {
+  font-family:'Cinzel',serif;
+  color:var(--gold);
+  font-size:1.2rem;
+  margin-bottom:1rem;
+  text-align:center;
+  letter-spacing:0.1em;
+}
+.modal-grid {
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:0.5rem;
+  margin-bottom:1rem;
+}
+.modal-btn {
+  font-family:'Cinzel',serif;
+  font-size:0.8rem;
+  padding:0.7rem 1rem;
+  background: rgba(0,0,0,0.4);
+  border:1px solid rgba(212,160,23,0.3);
+  color:var(--parchment-dark);
+  cursor:pointer;
+  border-radius:3px;
+  transition:all 0.2s;
+  text-align:center;
+}
+.modal-btn:hover:not(:disabled) {
+  background: rgba(212,160,23,0.2);
+  color:var(--gold-light);
+  border-color:var(--gold);
+}
+.modal-btn:disabled { opacity:0.3; cursor:not-allowed; }
+.modal-close {
+  position:absolute; top:0.5rem; right:0.7rem;
+  background:none; border:none; color:var(--parchment-dark);
+  font-size:1.2rem; cursor:pointer;
+}
+.modal-close:hover { color:var(--gold); }
+
+/* ROBBER */
+.robber-marker {
+  font-size:1.5rem;
+  text-anchor:middle;
+  dominant-baseline:middle;
+}
+
+/* TRADE MODAL */
+.trade-section {
+  display:flex; flex-direction:column; gap:0.5rem;
+}
+.trade-row {
+  display:flex; align-items:center; gap:0.5rem; flex-wrap:wrap;
+}
+.trade-label {
+  font-family:'Cinzel',serif;
+  font-size:0.75rem;
+  color:var(--parchment-dark);
+  min-width:60px;
+}
+.res-select-row { display:flex; gap:4px; flex-wrap:wrap; }
+.res-btn {
+  font-size:0.7rem;
+  padding:4px 10px;
+  border-radius:3px;
+  border:1px solid rgba(212,160,23,0.3);
+  cursor:pointer;
+  background:rgba(0,0,0,0.4);
+  color:var(--parchment-dark);
+  font-family:'Cinzel',serif;
+  transition:all 0.2s;
+}
+.res-btn.selected {
+  border-color:var(--gold);
+  color:var(--gold-light);
+  background:rgba(212,160,23,0.15);
+}
+
+/* PROGRESS CARDS */
+.dev-card {
+  background: linear-gradient(135deg, rgba(30,15,60,0.8), rgba(60,30,10,0.8));
+  border:1px solid rgba(212,160,23,0.4);
+  border-radius:5px;
+  padding:0.4rem 0.6rem;
+  font-size:0.7rem;
+  display:flex;
+  align-items:center;
+  gap:0.4rem;
+  cursor:pointer;
+  transition:all 0.2s;
+}
+.dev-card:hover {
+  border-color:var(--gold);
+  background: linear-gradient(135deg, rgba(50,25,80,0.9), rgba(80,40,10,0.9));
+}
+.dev-card-icon { font-size:1.1rem; }
+.dev-card-name {
+  font-family:'Cinzel',serif;
+  color:var(--gold-light);
+  font-size:0.7rem;
+}
+.dev-cards-list {
+  display:flex; flex-wrap:wrap; gap:4px;
+}
+
+/* WINNER SCREEN */
+#screen-winner {
+  background: radial-gradient(ellipse at center, #2a1a00 0%, #0d0500 70%);
+}
+.winner-box {
+  text-align:center;
+  padding:3rem;
+  position:relative;
+}
+.winner-crown { font-size:5rem; margin-bottom:1rem; }
+.winner-name {
+  font-family:'Cinzel Decorative',serif;
+  font-size:3rem;
+  color:var(--gold-light);
+  text-shadow: 0 0 40px rgba(212,160,23,0.9);
+  margin-bottom:0.5rem;
+}
+.winner-sub {
+  font-family:'Cinzel',serif;
+  font-size:1rem;
+  color:var(--parchment-dark);
+  letter-spacing:0.3em;
+  margin-bottom:2rem;
+}
+
+/* PORT LABELS */
+.port-label {
+  font-family:'Cinzel',serif;
+  font-size:8px;
+  fill: var(--gold-light);
+  text-anchor:middle;
+}
+
+/* SCROLL */
+::-webkit-scrollbar { width:4px; }
+::-webkit-scrollbar-track { background:rgba(0,0,0,0.3); }
+::-webkit-scrollbar-thumb { background:rgba(212,160,23,0.3); border-radius:2px; }
+
+/* RESPONSIVE */
+@media (max-width:800px) {
+  #left-panel, #right-panel { width:160px; min-width:140px; }
+  .title-logo h1 { font-size:2.2rem; }
+}
+@media (max-width:600px) {
+  #screen-game { flex-direction:column; }
+  #left-panel, #right-panel { width:100%; min-width:unset; height:auto; flex-direction:row; flex-wrap:wrap; }
+  #board-area { flex:1; }
+}
+
+/* TOOLTIP */
+.tooltip {
+  position:absolute;
+  background:rgba(0,0,0,0.9);
+  border:1px solid rgba(212,160,23,0.4);
+  color:var(--parchment);
+  font-family:'Cinzel',serif;
+  font-size:0.7rem;
+  padding:4px 8px;
+  border-radius:3px;
+  pointer-events:none;
+  z-index:200;
+  white-space:nowrap;
+  display:none;
+}
+.tooltip.visible { display:block; }
+
+/* LONGEST ROAD / LARGEST ARMY badges */
+.special-badge {
+  display:inline-flex;
+  align-items:center;
+  gap:3px;
+  background:rgba(212,160,23,0.15);
+  border:1px solid rgba(212,160,23,0.4);
+  border-radius:2px;
+  padding:1px 5px;
+  font-size:0.6rem;
+  color:var(--gold);
+  margin-top:3px;
+}
+
+/* ROBBER SELECTION */
+.robber-hex {
+  cursor:pointer;
+}
+.robber-hex:hover polygon { filter:brightness(1.4); }
+
+/* Number token highlight */
+.active-token {
+  animation: tokenGlow 1s ease-in-out infinite;
+}
+@keyframes tokenGlow {
+  0%,100% { filter: drop-shadow(0 0 4px rgba(255,220,50,0.6)); }
+  50% { filter: drop-shadow(0 0 10px rgba(255,220,50,1)); }
+}
+
+/* CPU thinking indicator */
+.thinking-dots::after {
+  content:'...';
+  animation: dots 1.5s infinite;
+}
+@keyframes dots {
+  0%,100% { content:'...'; }
+  33% { content:'.'; }
+  66% { content:'..'; }
+}
+
+/* Discard modal */
+.discard-counter {
+  font-family:'Cinzel',serif;
+  font-size:1rem;
+  color:var(--gold-light);
+  text-align:center;
+  margin:0.5rem 0;
+}
+</style>
+</head>
+<body>
+<div id="app">
+
+<!-- TITLE SCREEN -->
+<div id="screen-title" class="screen active">
+  <div class="title-logo">
+    <h1>I Coloni di Catan</h1>
+    <div class="subtitle">Conquista le Terre Selvagge</div>
+  </div>
+  <div class="title-deco"></div>
+  <button class="btn-menu" onclick="showSetup()">⚔ Nuova Partita</button>
+  <button class="btn-menu" onclick="showRules()">📜 Regole</button>
+</div>
+
+<!-- SETUP SCREEN -->
+<div id="screen-setup" class="screen">
+  <div class="title-logo" style="margin-bottom:0.5rem">
+    <h1 style="font-size:2rem">Configura la Partita</h1>
+  </div>
+
+  <div class="setup-panel">
+    <h2>Numero di Giocatori</h2>
+    <div class="player-count-btns">
+      <button class="cnt-btn active" onclick="setPlayerCount(2)" id="cnt-2">2</button>
+      <button class="cnt-btn" onclick="setPlayerCount(3)" id="cnt-3">3</button>
+      <button class="cnt-btn" onclick="setPlayerCount(4)" id="cnt-4">4</button>
+    </div>
+  </div>
+
+  <div class="setup-panel">
+    <h2>Giocatori</h2>
+    <div id="player-setup-list"></div>
+  </div>
+
+  <div class="setup-panel">
+    <h2>Impostazioni</h2>
+    <div class="player-setup-row">
+      <label>Timer Turno:</label>
+      <select class="difficulty-select" id="timer-select">
+        <option value="0">Nessun Limite</option>
+        <option value="60">1 Minuto</option>
+        <option value="90" selected>90 Secondi</option>
+        <option value="120">2 Minuti</option>
+        <option value="180">3 Minuti</option>
+      </select>
+    </div>
+    <div class="player-setup-row">
+      <label>Punti Vittoria:</label>
+      <select class="difficulty-select" id="vp-select">
+        <option value="10" selected>10 (Standard)</option>
+        <option value="12">12 (Lungo)</option>
+        <option value="8">8 (Veloce)</option>
+      </select>
+    </div>
+  </div>
+
+  <div class="setup-actions">
+    <button class="btn-menu" onclick="showTitle()">← Indietro</button>
+    <button class="btn-menu" onclick="startGame()">Inizia Partita ⚔</button>
+  </div>
+</div>
+
+<!-- GAME SCREEN -->
+<div id="screen-game" class="screen">
+  <!-- TOP HUD -->
+  <div id="game-hud">
+    <div class="hud-phase" id="hud-phase">Turno 1</div>
+    <div class="hud-turn" id="hud-turn">Fase: Piazzamento</div>
+    <div class="hud-timer" id="hud-timer">--:--</div>
+  </div>
+
+  <!-- LEFT: PLAYERS -->
+  <div id="left-panel">
+    <div id="players-sidebar"></div>
+  </div>
+
+  <!-- BOARD -->
+  <div id="board-area">
+    <div id="catan-board">
+      <svg id="board-svg" viewBox="0 0 660 620" xmlns="http://www.w3.org/2000/svg"></svg>
+    </div>
+  </div>
+
+  <!-- RIGHT: ACTIONS -->
+  <div id="right-panel">
+    <!-- Dice -->
+    <div class="panel-section">
+      <h3>Dadi</h3>
+      <div class="dice-area">
+        <div class="die" id="die1">?</div>
+        <div class="die" id="die2">?</div>
+        <div class="dice-sum" id="dice-sum">-</div>
+      </div>
+    </div>
+
+    <!-- My Resources -->
+    <div class="panel-section">
+      <h3>Mie Risorse</h3>
+      <div class="my-res-grid" id="my-resources"></div>
+    </div>
+
+    <!-- Dev Cards -->
+    <div class="panel-section" id="my-dev-cards-section">
+      <h3>Carte Sviluppo</h3>
+      <div class="dev-cards-list" id="my-dev-cards"></div>
+    </div>
+
+    <!-- Actions -->
+    <div class="panel-section">
+      <h3>Azioni</h3>
+      <div class="action-grid" id="action-buttons"></div>
+    </div>
+
+    <!-- Trade -->
+    <div class="panel-section" id="trade-panel">
+      <h3>Commercio Banca</h3>
+      <div id="trade-ui"></div>
+    </div>
+
+    <!-- Log -->
+    <div class="panel-section">
+      <h3>Registro</h3>
+      <div id="game-log"></div>
+    </div>
+  </div>
+</div>
+
+<!-- WINNER SCREEN -->
+<div id="screen-winner" class="screen">
+  <div class="winner-box">
+    <div class="winner-crown">👑</div>
+    <div class="winner-name" id="winner-name"></div>
+    <div class="winner-sub">Ha Conquistato Catan!</div>
+    <div id="winner-stats" style="margin-bottom:2rem; color:var(--parchment-dark); font-size:0.9rem;"></div>
+    <button class="btn-menu" onclick="showTitle()">Nuova Partita</button>
+  </div>
+</div>
+
+<!-- MODALS -->
+<div class="modal-overlay" id="modal-robber">
+  <div class="modal-box">
+    <h2>⚔ Il Brigante!</h2>
+    <p style="text-align:center; color:var(--parchment-dark); margin-bottom:1rem; font-size:0.85rem;">Sposta il brigante su un altro territorio</p>
+    <p style="text-align:center; font-size:0.75rem; color:var(--gold-dark)" id="robber-instruction">Clicca su un esagono per spostare il brigante</p>
+    <div style="text-align:center; margin-top:1rem">
+      <button class="modal-btn" onclick="cancelRobber()">Annulla</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="modal-steal">
+  <div class="modal-box">
+    <h2>🗡 Ruba una Risorsa</h2>
+    <p style="text-align:center; color:var(--parchment-dark); margin-bottom:1rem; font-size:0.85rem;">Scegli da chi rubare:</p>
+    <div class="modal-grid" id="steal-targets"></div>
+    <button class="modal-btn" style="width:100%; margin-top:0.5rem" onclick="skipSteal()">Non rubare</button>
+  </div>
+</div>
+
+<div class="modal-overlay" id="modal-discard">
+  <div class="modal-box">
+    <h2>🎴 Scarta Risorse</h2>
+    <p style="text-align:center; color:var(--parchment-dark); font-size:0.85rem;" id="discard-info"></p>
+    <div class="discard-counter" id="discard-counter"></div>
+    <div class="res-select-row" id="discard-res-buttons" style="justify-content:center; margin:1rem 0;"></div>
+    <div id="discard-selected" style="font-size:0.75rem; color:var(--gold-dark); text-align:center; margin-bottom:0.5rem;"></div>
+    <button class="modal-btn" style="width:100%" id="discard-confirm" onclick="confirmDiscard()">Conferma</button>
+  </div>
+</div>
+
+<div class="modal-overlay" id="modal-trade">
+  <div class="modal-box">
+    <h2>⚖ Commercio</h2>
+    <div class="trade-section">
+      <div class="trade-row">
+        <span class="trade-label">Offro:</span>
+        <div class="res-select-row" id="trade-give-res"></div>
+      </div>
+      <div style="text-align:center; color:var(--parchment-dark); font-size:0.8rem; margin:4px 0;" id="trade-rate-label"></div>
+      <div class="trade-row">
+        <span class="trade-label">Ricevo:</span>
+        <div class="res-select-row" id="trade-get-res"></div>
+      </div>
+    </div>
+    <div style="display:flex; gap:0.5rem; margin-top:1rem;">
+      <button class="modal-btn" style="flex:1" onclick="executeTrade()">Scambia</button>
+      <button class="modal-btn" style="flex:1" onclick="closeModal('modal-trade')">Annulla</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="modal-year-of-plenty">
+  <div class="modal-box">
+    <h2>🌾 Anno del Benessere</h2>
+    <p style="text-align:center; color:var(--parchment-dark); font-size:0.85rem; margin-bottom:1rem;">Scegli 2 risorse dalla banca:</p>
+    <div id="yop-selections"></div>
+    <div style="display:flex; gap:0.5rem; margin-top:1rem;">
+      <button class="modal-btn" style="flex:1" id="yop-confirm" onclick="confirmYearOfPlenty()">Prendi</button>
+      <button class="modal-btn" style="flex:1" onclick="closeModal('modal-year-of-plenty')">Annulla</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="modal-monopoly">
+  <div class="modal-box">
+    <h2>🏛 Monopolio</h2>
+    <p style="text-align:center; color:var(--parchment-dark); font-size:0.85rem; margin-bottom:1rem;">Scegli una risorsa da reclamare:</p>
+    <div class="modal-grid" id="monopoly-res"></div>
+    <button class="modal-btn" style="width:100%; margin-top:0.5rem" onclick="closeModal('modal-monopoly')">Annulla</button>
+  </div>
+</div>
+
+<div class="modal-overlay" id="modal-road-building">
+  <div class="modal-box">
+    <h2>🛤 Costruzione Strade</h2>
+    <p style="text-align:center; color:var(--parchment-dark); font-size:0.85rem;" id="road-building-info">Costruisci 2 strade gratuitamente</p>
+    <button class="modal-btn" style="width:100%; margin-top:1rem" onclick="closeModal('modal-road-building')">Capito</button>
+  </div>
+</div>
+
+<div class="modal-overlay" id="modal-rules">
+  <div class="modal-box" style="max-width:600px">
+    <button class="modal-close" onclick="closeModal('modal-rules')">✕</button>
+    <h2>📜 Regole di Catan</h2>
+    <div style="font-size:0.8rem; line-height:1.8; color:var(--parchment-dark);">
+      <p><strong style="color:var(--gold)">Obiettivo:</strong> Raggiungere i punti vittoria configurati (default 10).</p>
+      <br>
+      <p><strong style="color:var(--gold)">Turno:</strong></p>
+      <p>1. Lancia i dadi</p>
+      <p>2. Ottieni risorse dai tuoi insediamenti adiacenti al numero uscito</p>
+      <p>3. Commercia e costruisci</p>
+      <p>4. Passa il turno</p>
+      <br>
+      <p><strong style="color:var(--gold)">Costruzioni:</strong></p>
+      <p>🏠 Insediamento: 1 legno + 1 mattone + 1 grano + 1 lana = 1 PV</p>
+      <p>🏙 Città: 2 grano + 3 minerale = 2 PV (sostituisce insediamento)</p>
+      <p>🛤 Strada: 1 legno + 1 mattone</p>
+      <p>🎴 Carta Sviluppo: 1 grano + 1 lana + 1 minerale</p>
+      <br>
+      <p><strong style="color:var(--gold)">Il 7 (Brigante):</strong> Chi ha più di 7 risorse scarta la metà. Muovi il brigante e ruba da un avversario.</p>
+      <br>
+      <p><strong style="color:var(--gold)">Strade più lunghe:</strong> 5+ strade consecutive = 2 PV bonus</p>
+      <p><strong style="color:var(--gold)">Esercito più grande:</strong> 3+ cavalieri = 2 PV bonus</p>
+      <br>
+      <p><strong style="color:var(--gold)">Porti:</strong> Commercia con la banca a tassi ridotti (3:1 o 2:1)</p>
+    </div>
+  </div>
+</div>
+
+<div class="tooltip" id="tooltip"></div>
+
+</div>
+
+<script>
+// ============================================================
+//  CATAN — COMPLETE GAME ENGINE
+// ============================================================
+
+// ---- CONSTANTS ----
+const RESOURCES = ['lumber','brick','ore','grain','wool'];
+const RES_NAMES = { lumber:'Legno', brick:'Mattone', ore:'Minerale', grain:'Grano', wool:'Lana' };
+const RES_EMOJI = { lumber:'🪵', brick:'🧱', ore:'⛏', grain:'🌾', wool:'🐑' };
+const RES_COLORS = { lumber:'#2d5a1b', brick:'#8b2500', ore:'#4a4a6a', grain:'#c8a000', wool:'#5a9a2a' };
+
+const HEX_TYPES = ['lumber','lumber','lumber','lumber','brick','brick','brick','ore','ore','ore','grain','grain','grain','grain','wool','wool','wool','wool','desert'];
+const NUMBER_TOKENS = [2,3,3,4,4,5,5,6,6,8,8,9,9,10,10,11,11,12]; // 18 tokens for 18 non-desert
+
+const COSTS = {
+  road: { lumber:1, brick:1 },
+  settlement: { lumber:1, brick:1, grain:1, wool:1 },
+  city: { grain:2, ore:3 },
+  devcard: { grain:1, wool:1, ore:1 }
+};
+
+const DEV_CARDS = [
+  ...Array(14).fill('knight'),
+  ...Array(5).fill('vp'),
+  ...Array(2).fill('road_building'),
+  ...Array(2).fill('year_of_plenty'),
+  ...Array(2).fill('monopoly')
+];
+
+const DEV_NAMES = {
+  knight: '⚔ Cavaliere',
+  vp: '⭐ Punto Vittoria',
+  road_building: '🛤 Costruzione Strade',
+  year_of_plenty: '🌾 Anno del Benessere',
+  monopoly: '🏛 Monopolio'
+};
+
+const PLAYER_COLORS = ['#e74c3c','#3498db','#2ecc71','#f39c12','#9b59b6','#1abc9c'];
+const PLAYER_COLOR_NAMES = ['Rosso','Blu','Verde','Arancione','Viola','Turchese'];
+
+// ---- BOARD GEOMETRY ----
+// Hex grid: flat-top hexagons
+// Board layout: rings 0,1,2 -> 1,6,12 hexes = 19 total
+
+const HEX_SIZE = 52; // px radius
+const SVG_W = 660, SVG_H = 620;
+const CX = SVG_W/2, CY = SVG_H/2 + 10;
+
+// Axial coordinates for Catan board (19 hexes)
+const HEX_COORDS = [
+  // center ring
+  [0,0],
+  // ring 1
+  [1,0],[1,-1],[0,-1],[-1,0],[-1,1],[0,1],
+  // ring 2
+  [2,0],[2,-1],[2,-2],[1,-2],[0,-2],[-1,-1],[-2,0],[-2,1],[-2,2],[-1,2],[0,2],[1,1]
+];
+
+function axialToPixel(q, r) {
+  const x = HEX_SIZE * (3/2 * q);
+  const y = HEX_SIZE * (Math.sqrt(3)/2 * q + Math.sqrt(3) * r);
+  return { x: CX + x, y: CY + y };
+}
+
+function hexCorner(cx, cy, i, size) {
+  const angle = Math.PI / 180 * (60 * i);
+  return { x: cx + size * Math.cos(angle), y: cy + size * Math.sin(angle) };
+}
+
+function hexPolygon(cx, cy, size) {
+  const pts = [];
+  for(let i = 0; i < 6; i++) {
+    const c = hexCorner(cx, cy, i, size);
+    pts.push(`${c.x},${c.y}`);
+  }
+  return pts.join(' ');
+}
+
+// Vertex positions (6 per hex, shared between adjacent hexes)
+// Returns array of {x,y} for all unique vertices
+// We identify vertices by the hexes that share them
+
+// PORT DEFINITIONS (hex index, edge index, type)
+const PORT_DEFS = [
+  { hexIdx:7,  edge:5, type:'3:1' },
+  { hexIdx:8,  edge:4, type:'wool' },
+  { hexIdx:11, edge:3, type:'grain' },
+  { hexIdx:16, edge:2, type:'brick' },
+  { hexIdx:15, edge:1, type:'3:1' },
+  { hexIdx:13, edge:0, type:'ore' },
+  { hexIdx:12, edge:5, type:'3:1' },
+  { hexIdx:6,  edge:4, type:'3:1' },
+  { hexIdx:7,  edge:3, type:'lumber' } // wait, fix ports properly below
+];
+
+// Proper Catan port positions (coastal hexes, edge toward ocean)
+const PORTS = [
+  { hexIdx:7,  edge:5, type:'3:1' },
+  { hexIdx:8,  edge:4, type:'wool' },
+  { hexIdx:10, edge:3, type:'lumber' },
+  { hexIdx:11, edge:2, type:'grain' },
+  { hexIdx:16, edge:1, type:'brick' },
+  { hexIdx:15, edge:0, type:'3:1' },
+  { hexIdx:14, edge:5, type:'ore' },
+  { hexIdx:12, edge:4, type:'3:1' },
+  { hexIdx:6,  edge:3, type:'3:1' }
+];
+
+// ---- GAME STATE ----
+let G = null; // global game state
+
+function createGameState(playerConfigs, timerSecs, winVP) {
+  // Shuffle hex types
+  let hexTypes = [...HEX_TYPES];
+  shuffle(hexTypes);
+
+  // Assign number tokens (skip desert)
+  let tokens = [...NUMBER_TOKENS];
+  shuffle(tokens);
+
+  const hexes = HEX_COORDS.map((coord, i) => {
+    const type = hexTypes[i];
+    const pos = axialToPixel(coord[0], coord[1]);
+    return {
+      id: i,
+      q: coord[0],
+      r: coord[1],
+      type,
+      token: type === 'desert' ? null : tokens.splice(0,1)[0],
+      x: pos.x,
+      y: pos.y,
+      hasRobber: type === 'desert'
+    };
+  });
+
+  // Build vertex map: each vertex is shared by up to 3 hexes
+  // For each hex, compute its 6 corner positions
+  // Cluster nearby vertices (within ~3px)
+
+  const rawVerts = [];
+  hexes.forEach((hex, hi) => {
+    for(let c = 0; c < 6; c++) {
+      const corner = hexCorner(hex.x, hex.y, c, HEX_SIZE * 0.97);
+      rawVerts.push({ x: corner.x, y: corner.y, hexIdx: hi, cornerIdx: c });
+    }
+  });
+
+  // Cluster
+  const EPS = 5;
+  const vertices = [];
+  const hexCornerToVertex = {}; // "hexIdx-cornerIdx" -> vertexId
+
+  rawVerts.forEach(rv => {
+    let found = -1;
+    for(let vi = 0; vi < vertices.length; vi++) {
+      const v = vertices[vi];
+      if(Math.abs(v.x - rv.x) < EPS && Math.abs(v.y - rv.y) < EPS) {
+        found = vi;
+        break;
+      }
+    }
+    if(found === -1) {
+      found = vertices.length;
+      vertices.push({ id: found, x: rv.x, y: rv.y, hexes: [], building: null, owner: null });
+    }
+    vertices[found].hexes.push(rv.hexIdx);
+    hexCornerToVertex[`${rv.hexIdx}-${rv.cornerIdx}`] = found;
+  });
+
+  // Build edge map: each edge connects 2 vertices
+  const rawEdges = [];
+  hexes.forEach((hex, hi) => {
+    for(let e = 0; e < 6; e++) {
+      const c1 = e, c2 = (e+1)%6;
+      const v1 = hexCornerToVertex[`${hi}-${c1}`];
+      const v2 = hexCornerToVertex[`${hi}-${c2}`];
+      if(v1 !== undefined && v2 !== undefined) {
+        rawEdges.push({ v1, v2 });
+      }
+    }
+  });
+
+  // Deduplicate edges
+  const edges = [];
+  const edgeSet = new Set();
+  rawEdges.forEach(re => {
+    const key = `${Math.min(re.v1,re.v2)}-${Math.max(re.v1,re.v2)}`;
+    if(!edgeSet.has(key)) {
+      edgeSet.add(key);
+      edges.push({
+        id: edges.length,
+        v1: re.v1,
+        v2: re.v2,
+        owner: null
+      });
+    }
+  });
+
+  // Build adjacency: for each vertex, find adjacent vertices
+  vertices.forEach(v => {
+    v.adjacent = [];
+    edges.forEach(e => {
+      if(e.v1 === v.id) v.adjacent.push(e.v2);
+      if(e.v2 === v.id) v.adjacent.push(e.v1);
+    });
+  });
+
+  // Ports: assign to vertex pairs
+  const portMap = {}; // vertexId -> port type
+  PORTS.forEach(port => {
+    const hex = hexes[port.hexIdx];
+    if(!hex) return;
+    const c1 = port.edge;
+    const c2 = (port.edge + 1) % 6;
+    const v1k = `${port.hexIdx}-${c1}`;
+    const v2k = `${port.hexIdx}-${c2}`;
+    const v1id = hexCornerToVertex[v1k];
+    const v2id = hexCornerToVertex[v2k];
+    if(v1id !== undefined) portMap[v1id] = port.type;
+    if(v2id !== undefined) portMap[v2id] = port.type;
+  });
+
+  // Players
+  const players = playerConfigs.map((cfg, i) => ({
+    id: i,
+    name: cfg.name,
+    color: cfg.color,
+    type: cfg.type, // 'human' or 'cpu'
+    difficulty: cfg.difficulty || 'normal',
+    resources: { lumber:0, brick:0, ore:0, grain:0, wool:0 },
+    devCards: [],
+    usedDevCard: false,
+    knightCount: 0,
+    roads: 0,
+    settlements: 0,
+    cities: 0,
+    longestRoad: false,
+    largestArmy: false,
+    vp: 0,
+    ports: new Set(),
+    newDevCard: null // dev card bought this turn (can't use same turn)
+  }));
+
+  // Dev card deck
+  let deck = [...DEV_CARDS];
+  shuffle(deck);
+
+  return {
+    hexes,
+    vertices,
+    edges,
+    portMap,
+    hexCornerToVertex,
+    players,
+    deck,
+    currentPlayer: 0,
+    phase: 'setup1', // setup1, setup2, main
+    setupPhase: 1,
+    setupOrder: [],
+    turn: 0,
+    diceRolled: false,
+    dice: [0,0],
+    robberHex: hexes.findIndex(h => h.type === 'desert'),
+    longestRoadOwner: -1,
+    longestRoadLength: 4,
+    largestArmyOwner: -1,
+    largestArmySize: 2,
+    winVP,
+    timerSecs,
+    timerRemaining: 0,
+    timerInterval: null,
+    mode: null, // 'place_settlement', 'place_road', 'place_city', 'place_robber', 'road_building'
+    roadBuildingCount: 0,
+    waitingForDiscard: [],
+    discardQueue: [],
+    log: [],
+    gameOver: false
+  };
+}
+
+// ---- UTILITY ----
+function shuffle(arr) {
+  for(let i = arr.length-1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i+1));
+    [arr[i],arr[j]] = [arr[j],arr[i]];
+  }
+  return arr;
+}
+
+function canAfford(player, cost) {
+  return Object.entries(cost).every(([r,n]) => (player.resources[r]||0) >= n);
+}
+
+function spend(player, cost) {
+  Object.entries(cost).forEach(([r,n]) => player.resources[r] -= n);
+}
+
+function give(player, res, n=1) {
+  player.resources[res] = (player.resources[res]||0) + n;
+}
+
+function totalRes(player) {
+  return RESOURCES.reduce((s,r) => s + (player.resources[r]||0), 0);
+}
+
+function addLog(msg, important=false) {
+  if(!G) return;
+  G.log.unshift({ msg, important });
+  if(G.log.length > 30) G.log.pop();
+  updateLog();
+}
+
+function calcVP(player) {
+  let vp = 0;
+  G.vertices.forEach(v => {
+    if(v.owner === player.id) {
+      vp += v.building === 'city' ? 2 : 1;
+    }
+  });
+  if(player.longestRoad) vp += 2;
+  if(player.largestArmy) vp += 2;
+  // Hidden VP dev cards
+  player.devCards.forEach(c => { if(c.type === 'vp') vp += 1; });
+  return vp;
+}
+
+// ---- LONGEST ROAD ----
+function calcRoadLength(playerId) {
+  const playerEdges = G.edges.filter(e => e.owner === playerId);
+  if(playerEdges.length === 0) return 0;
+
+  // Build adjacency for this player's road network
+  // DFS to find longest path
+  const adj = {};
+  playerEdges.forEach(e => {
+    if(!adj[e.v1]) adj[e.v1] = [];
+    if(!adj[e.v2]) adj[e.v2] = [];
+    adj[e.v1].push({ to: e.v2, eid: e.id });
+    adj[e.v2].push({ to: e.v1, eid: e.id });
+  });
+
+  let maxLen = 0;
+  const visited = new Set();
+
+  function dfs(v, usedEdges) {
+    if(usedEdges.size > maxLen) maxLen = usedEdges.size;
+    const neighbors = adj[v] || [];
+    for(const nb of neighbors) {
+      if(!usedEdges.has(nb.eid)) {
+        // Check opponent settlement doesn't block
+        const vertex = G.vertices[nb.to];
+        if(vertex && vertex.owner !== null && vertex.owner !== playerId) continue;
+        usedEdges.add(nb.eid);
+        dfs(nb.to, usedEdges);
+        usedEdges.delete(nb.eid);
+      }
+    }
+  }
+
+  Object.keys(adj).forEach(v => dfs(parseInt(v), new Set()));
+  return maxLen;
+}
+
+function updateLongestRoad() {
+  G.players.forEach(p => {
+    const len = calcRoadLength(p.id);
+    p.roadLength = len;
+  });
+  // Find max
+  let maxLen = Math.max(G.longestRoadLength, 4);
+  let maxPlayer = -1;
+  G.players.forEach(p => {
+    if(p.roadLength > maxLen) { maxLen = p.roadLength; maxPlayer = p.id; }
+    else if(p.roadLength === maxLen && G.longestRoadOwner === p.id) maxPlayer = p.id;
+  });
+
+  if(maxPlayer !== G.longestRoadOwner) {
+    if(G.longestRoadOwner !== -1) {
+      G.players[G.longestRoadOwner].longestRoad = false;
+    }
+    if(maxPlayer !== -1) {
+      G.players[maxPlayer].longestRoad = true;
+      addLog(`${G.players[maxPlayer].name} ha la Strada più Lunga (${maxLen})!`, true);
+    }
+    G.longestRoadOwner = maxPlayer;
+    G.longestRoadLength = maxLen;
+  }
+}
+
+function updateLargestArmy() {
+  let max = Math.max(G.largestArmySize, 2);
+  let maxPlayer = -1;
+  G.players.forEach(p => {
+    if(p.knightCount > max) { max = p.knightCount; maxPlayer = p.id; }
+    else if(p.knightCount === max && G.largestArmyOwner === p.id) maxPlayer = p.id;
+  });
+  if(maxPlayer !== G.largestArmyOwner) {
+    if(G.largestArmyOwner !== -1) G.players[G.largestArmyOwner].largestArmy = false;
+    if(maxPlayer !== -1) {
+      G.players[maxPlayer].largestArmy = true;
+      addLog(`${G.players[maxPlayer].name} ha l'Esercito più Grande (${max})!`, true);
+    }
+    G.largestArmyOwner = maxPlayer;
+    G.largestArmySize = max;
+  }
+}
+
+// ---- TRADE RATIO ----
+function getTradeRatio(player, res) {
+  if(player.ports.has(res)) return 2;
+  if(player.ports.has('3:1')) return 3;
+  return 4;
+}
+
+// ---- SETUP ----
+let playerCount = 2;
+const defaultConfigs = [
+  { name:'Giocatore 1', color:PLAYER_COLORS[0], type:'human', difficulty:'normal' },
+  { name:'CPU 2', color:PLAYER_COLORS[1], type:'cpu', difficulty:'normal' },
+  { name:'CPU 3', color:PLAYER_COLORS[2], type:'cpu', difficulty:'normal' },
+  { name:'CPU 4', color:PLAYER_COLORS[3], type:'cpu', difficulty:'normal' }
+];
+
+function showTitle() {
+  showScreen('screen-title');
+  stopTimer();
+}
+
+function showSetup() {
+  playerCount = 2;
+  renderSetupScreen();
+  showScreen('screen-setup');
+}
+
+function showRules() {
+  openModal('modal-rules');
+}
+
+function setPlayerCount(n) {
+  playerCount = n;
+  document.querySelectorAll('.cnt-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('cnt-'+n).classList.add('active');
+  renderSetupScreen();
+}
+
+function renderSetupScreen() {
+  const container = document.getElementById('player-setup-list');
+  container.innerHTML = '';
+  for(let i = 0; i < playerCount; i++) {
+    const cfg = defaultConfigs[i];
+    const row = document.createElement('div');
+    row.className = 'player-setup-row';
+    row.innerHTML = `
+      <label>P${i+1}:</label>
+      <input type="text" id="pname-${i}" value="${cfg.name}" style="width:120px">
+      <div class="color-picker">
+        ${PLAYER_COLORS.slice(0,6).map((c,ci) => `
+          <div class="color-dot ${c===cfg.color?'selected':''}" 
+               style="background:${c}" 
+               onclick="selectColor(${i},${ci})"
+               id="cdot-${i}-${ci}"></div>
+        `).join('')}
+      </div>
+      <div class="type-toggle">
+        <button class="type-btn ${cfg.type==='human'?'active':''}" onclick="setType(${i},'human')">👤</button>
+        <button class="type-btn ${cfg.type==='cpu'?'active':''}" onclick="setType(${i},'cpu')">🤖</button>
+      </div>
+      <select class="difficulty-select" id="diff-${i}" ${cfg.type==='human'?'disabled':''} onchange="setDiff(${i},this.value)">
+        <option value="normal" ${cfg.difficulty==='normal'?'selected':''}>Normale</option>
+        <option value="hard" ${cfg.difficulty==='hard'?'selected':''}>Difficile</option>
+      </select>
+    `;
+    container.appendChild(row);
+  }
+}
+
+function selectColor(pi, ci) {
+  // check not used
+  const usedColors = defaultConfigs.slice(0,playerCount).map((c,i) => i!==pi ? c.color : null).filter(Boolean);
+  if(usedColors.includes(PLAYER_COLORS[ci])) return;
+  defaultConfigs[pi].color = PLAYER_COLORS[ci];
+  renderSetupScreen();
+}
+
+function setType(pi, type) {
+  defaultConfigs[pi].type = type;
+  if(type==='human') defaultConfigs[pi].name = `Giocatore ${pi+1}`;
+  else defaultConfigs[pi].name = `CPU ${pi+1}`;
+  renderSetupScreen();
+}
+
+function setDiff(pi, diff) {
+  defaultConfigs[pi].difficulty = diff;
+}
+
+function startGame() {
+  // Read player names
+  const configs = [];
+  for(let i = 0; i < playerCount; i++) {
+    const nameEl = document.getElementById('pname-'+i);
+    const diffEl = document.getElementById('diff-'+i);
+    configs.push({
+      name: nameEl ? nameEl.value || defaultConfigs[i].name : defaultConfigs[i].name,
+      color: defaultConfigs[i].color,
+      type: defaultConfigs[i].type,
+      difficulty: diffEl ? diffEl.value : 'normal'
+    });
+  }
+
+  const timerSecs = parseInt(document.getElementById('timer-select').value);
+  const winVP = parseInt(document.getElementById('vp-select').value);
+
+  G = createGameState(configs, timerSecs, winVP);
+
+  showScreen('screen-game');
+  renderBoard();
+  renderSidebar();
+  renderRightPanel();
+  beginSetup();
+}
+
+// ---- SCREEN MANAGEMENT ----
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+
+// ---- BOARD RENDERING ----
+const TILE_COLORS = {
+  lumber: '#2d5a1b',
+  brick: '#7a2200',
+  ore: '#3a3a5a',
+  grain: '#a07800',
+  wool: '#4a8a1a',
+  desert: '#8a6a3a'
+};
+
+const TILE_EMOJI = {
+  lumber: '🌲',
+  brick: '🧱',
+  ore: '⛰',
+  grain: '🌾',
+  wool: '🐑',
+  desert: '🏜'
+};
+
+function renderBoard() {
+  const svg = document.getElementById('board-svg');
+  svg.innerHTML = '';
+
+  // Sea background
+  const seaBg = document.createElementNS('http://www.w3.org/2000/svg','rect');
+  seaBg.setAttribute('x','0'); seaBg.setAttribute('y','0');
+  seaBg.setAttribute('width',SVG_W); seaBg.setAttribute('height',SVG_H);
+  seaBg.setAttribute('fill','#1a4060');
+  svg.appendChild(seaBg);
+
+  // Draw hexes
+  G.hexes.forEach(hex => {
+    const g = document.createElementNS('http://www.w3.org/2000/svg','g');
+    g.setAttribute('class','hex-tile');
+    g.setAttribute('data-hex', hex.id);
+
+    // Main polygon
+    const poly = document.createElementNS('http://www.w3.org/2000/svg','polygon');
+    poly.setAttribute('class','hex-bg');
+    poly.setAttribute('points', hexPolygon(hex.x, hex.y, HEX_SIZE - 1));
+    poly.setAttribute('fill', TILE_COLORS[hex.type] || '#888');
+    poly.setAttribute('stroke', 'rgba(0,0,0,0.4)');
+    poly.setAttribute('stroke-width', '1.5');
+    g.appendChild(poly);
+
+    // Texture overlay
+    const poly2 = document.createElementNS('http://www.w3.org/2000/svg','polygon');
+    poly2.setAttribute('points', hexPolygon(hex.x, hex.y, HEX_SIZE - 4));
+    poly2.setAttribute('fill', 'rgba(255,255,255,0.04)');
+    poly2.setAttribute('stroke', 'rgba(255,255,200,0.08)');
+    poly2.setAttribute('stroke-width', '1');
+    g.appendChild(poly2);
+
+    // Emoji label
+    const text = document.createElementNS('http://www.w3.org/2000/svg','text');
+    text.setAttribute('x', hex.x); text.setAttribute('y', hex.y - 8);
+    text.setAttribute('text-anchor','middle');
+    text.setAttribute('dominant-baseline','middle');
+    text.setAttribute('font-size','24');
+    text.textContent = TILE_EMOJI[hex.type] || '';
+    g.appendChild(text);
+
+    // Number token
+    if(hex.token) {
+      const tokenG = document.createElementNS('http://www.w3.org/2000/svg','g');
+      tokenG.id = `token-${hex.id}`;
+
+      const circle = document.createElementNS('http://www.w3.org/2000/svg','circle');
+      circle.setAttribute('cx', hex.x); circle.setAttribute('cy', hex.y + 14);
+      circle.setAttribute('r', '14');
+      circle.setAttribute('fill', '#f5e6c8');
+      circle.setAttribute('stroke', hex.token===6||hex.token===8 ? '#cc2200' : '#8a6500');
+      circle.setAttribute('stroke-width', '1.5');
+      tokenG.appendChild(circle);
+
+      const tnum = document.createElementNS('http://www.w3.org/2000/svg','text');
+      tnum.setAttribute('x', hex.x); tnum.setAttribute('y', hex.y + 14);
+      tnum.setAttribute('text-anchor','middle');
+      tnum.setAttribute('dominant-baseline','middle');
+      tnum.setAttribute('font-family','Cinzel,serif');
+      tnum.setAttribute('font-size', hex.token===6||hex.token===8 ? '13' : '12');
+      tnum.setAttribute('font-weight','700');
+      tnum.setAttribute('fill', hex.token===6||hex.token===8 ? '#cc2200' : '#2c1a00');
+      tnum.textContent = hex.token;
+      tokenG.appendChild(tnum);
+
+      // Dots for probability
+      const dots = document.createElementNS('http://www.w3.org/2000/svg','text');
+      const dotCount = [2,12].includes(hex.token)?1:[3,11].includes(hex.token)?2:[4,10].includes(hex.token)?3:[5,9].includes(hex.token)?4:[6,8].includes(hex.token)?5:0;
+      dots.setAttribute('x', hex.x); dots.setAttribute('y', hex.y + 24);
+      dots.setAttribute('text-anchor','middle');
+      dots.setAttribute('font-size','6');
+      dots.setAttribute('fill', hex.token===6||hex.token===8 ? '#cc2200' : '#5c3a10');
+      dots.textContent = '•'.repeat(dotCount);
+      tokenG.appendChild(dots);
+
+      g.appendChild(tokenG);
+    }
+
+    // Robber
+    if(hex.hasRobber) {
+      const robb = document.createElementNS('http://www.w3.org/2000/svg','text');
+      robb.setAttribute('id',`robber-${hex.id}`);
+      robb.setAttribute('x', hex.x); robb.setAttribute('y', hex.y + 14);
+      robb.setAttribute('text-anchor','middle');
+      robb.setAttribute('dominant-baseline','middle');
+      robb.setAttribute('font-size','22');
+      robb.textContent = '🕵️';
+      g.appendChild(robb);
+    }
+
+    // Click handler for robber placement
+    g.addEventListener('click', () => onHexClick(hex.id));
+    svg.appendChild(g);
+  });
+
+  // Draw ports
+  renderPorts(svg);
+
+  // Draw roads (edges)
+  G.edges.forEach(edge => {
+    const v1 = G.vertices[edge.v1];
+    const v2 = G.vertices[edge.v2];
+    const mx = (v1.x+v2.x)/2, my = (v1.y+v2.y)/2;
+    const angle = Math.atan2(v2.y-v1.y, v2.x-v1.x) * 180/Math.PI;
+
+    // Road built
+    if(edge.owner !== null) {
+      const road = document.createElementNS('http://www.w3.org/2000/svg','line');
+      road.setAttribute('id',`edge-${edge.id}`);
+      road.setAttribute('x1',v1.x); road.setAttribute('y1',v1.y);
+      road.setAttribute('x2',v2.x); road.setAttribute('y2',v2.y);
+      road.setAttribute('stroke', G.players[edge.owner].color);
+      road.setAttribute('stroke-width','6');
+      road.setAttribute('stroke-linecap','round');
+      svg.appendChild(road);
+    } else {
+      // Road spot (clickable)
+      const rg = document.createElementNS('http://www.w3.org/2000/svg','g');
+      rg.setAttribute('class','road-spot');
+      rg.setAttribute('id',`road-spot-${edge.id}`);
+      const len = Math.sqrt((v2.x-v1.x)**2 + (v2.y-v1.y)**2);
+      const rect = document.createElementNS('http://www.w3.org/2000/svg','rect');
+      rect.setAttribute('x', mx - len/2);
+      rect.setAttribute('y', my - 5);
+      rect.setAttribute('width', len);
+      rect.setAttribute('height', 10);
+      rect.setAttribute('fill','rgba(255,255,200,0.3)');
+      rect.setAttribute('rx','4');
+      rect.setAttribute('transform',`rotate(${angle},${mx},${my})`);
+      rg.appendChild(rect);
+      rg.addEventListener('click', () => onEdgeClick(edge.id));
+      svg.appendChild(rg);
+    }
+  });
+
+  // Draw settlements/cities and vertex spots
+  G.vertices.forEach(vert => {
+    if(vert.building) {
+      const icon = document.createElementNS('http://www.w3.org/2000/svg','text');
+      icon.setAttribute('id',`vert-${vert.id}`);
+      icon.setAttribute('x', vert.x);
+      icon.setAttribute('y', vert.y);
+      icon.setAttribute('text-anchor','middle');
+      icon.setAttribute('dominant-baseline','middle');
+      icon.setAttribute('font-size', vert.building==='city'?'18':'14');
+      icon.textContent = vert.building === 'city' ? '🏙' : '🏠';
+      // Color tint
+      const circle = document.createElementNS('http://www.w3.org/2000/svg','circle');
+      circle.setAttribute('cx', vert.x); circle.setAttribute('cy', vert.y);
+      circle.setAttribute('r', vert.building==='city'?12:9);
+      circle.setAttribute('fill', G.players[vert.owner].color);
+      circle.setAttribute('fill-opacity','0.5');
+      circle.setAttribute('stroke', G.players[vert.owner].color);
+      circle.setAttribute('stroke-width','2');
+      svg.appendChild(circle);
+      svg.appendChild(icon);
+    } else {
+      // Vertex spot
+      const vg = document.createElementNS('http://www.w3.org/2000/svg','g');
+      vg.setAttribute('class','settlement-spot');
+      vg.setAttribute('id',`vert-spot-${vert.id}`);
+      const ring = document.createElementNS('http://www.w3.org/2000/svg','circle');
+      ring.setAttribute('class','spot-ring');
+      ring.setAttribute('cx',vert.x); ring.setAttribute('cy',vert.y);
+      ring.setAttribute('r','8');
+      ring.setAttribute('fill','rgba(255,255,255,0)');
+      ring.setAttribute('stroke','transparent');
+      ring.setAttribute('stroke-width','2');
+      vg.appendChild(ring);
+      vg.addEventListener('click', () => onVertexClick(vert.id));
+      svg.appendChild(vg);
+    }
+  });
+}
+
+function renderPorts(svg) {
+  PORTS.forEach(port => {
+    const hex = G.hexes[port.hexIdx];
+    if(!hex) return;
+    const c1 = port.edge, c2 = (port.edge+1)%6;
+    const p1 = hexCorner(hex.x, hex.y, c1, HEX_SIZE-1);
+    const p2 = hexCorner(hex.x, hex.y, c2, HEX_SIZE-1);
+    const mx = (p1.x+p2.x)/2, my = (p1.y+p2.y)/2;
+
+    // Port marker
+    const circle = document.createElementNS('http://www.w3.org/2000/svg','circle');
+    circle.setAttribute('cx',mx); circle.setAttribute('cy',my);
+    circle.setAttribute('r','12');
+    circle.setAttribute('fill', port.type==='3:1'?'#2a4060':'#3a2060');
+    circle.setAttribute('stroke','rgba(212,160,23,0.6)');
+    circle.setAttribute('stroke-width','1');
+    svg.appendChild(circle);
+
+    const text = document.createElementNS('http://www.w3.org/2000/svg','text');
+    text.setAttribute('x',mx); text.setAttribute('y',my);
+    text.setAttribute('text-anchor','middle');
+    text.setAttribute('dominant-baseline','middle');
+    text.setAttribute('font-family','Cinzel,serif');
+    text.setAttribute('font-size','7');
+    text.setAttribute('fill','#f0c040');
+    text.textContent = port.type==='3:1'?'3:1':(port.type.substring(0,2).toUpperCase());
+    svg.appendChild(text);
+  });
+}
+
+function refreshBoard() {
+  renderBoard();
+  highlightAvailable();
+}
+
+function highlightAvailable() {
+  if(!G || G.gameOver) return;
+  const cp = G.players[G.currentPlayer];
+
+  // Clear all highlights
+  document.querySelectorAll('.settlement-spot').forEach(el => el.classList.remove('available'));
+  document.querySelectorAll('.road-spot').forEach(el => el.classList.remove('available'));
+
+  if(G.mode === 'place_settlement' || G.mode === 'setup_settlement') {
+    getValidSettlementSpots().forEach(vid => {
+      const el = document.getElementById(`vert-spot-${vid}`);
+      if(el) el.classList.add('available');
+    });
+  } else if(G.mode === 'place_road' || G.mode === 'setup_road' || G.mode === 'road_building') {
+    getValidRoadSpots().forEach(eid => {
+      const el = document.getElementById(`road-spot-${eid}`);
+      if(el) el.classList.add('available');
+    });
+  } else if(G.mode === 'place_city') {
+    G.vertices.forEach(v => {
+      if(v.owner === G.currentPlayer && v.building === 'settlement') {
+        const el = document.getElementById(`vert-spot-${v.id}`);
+        if(!el) {
+          // Already rendered as building, need to make it clickable
+          const existingEl = document.getElementById(`vert-${v.id}`);
+          if(existingEl) existingEl.style.cursor = 'pointer';
+        }
+      }
+    });
+  }
+
+  // Highlight active tokens
+  if(G.phase === 'main' && G.diceRolled && G.dice[0] > 0) {
+    const diceSum = G.dice[0] + G.dice[1];
+    G.hexes.forEach(hex => {
+      if(hex.token === diceSum) {
+        const tokenEl = document.getElementById(`token-${hex.id}`);
+        if(tokenEl) tokenEl.classList.add('active-token');
+      }
+    });
+  } else {
+    document.querySelectorAll('.active-token').forEach(el => el.classList.remove('active-token'));
+  }
+}
+
+// ---- VALID SPOTS ----
+function getValidSettlementSpots() {
+  const valid = [];
+  G.vertices.forEach(v => {
+    if(v.building !== null) return; // already occupied
+    // Distance rule: no adjacent buildings
+    const hasAdjBuilding = v.adjacent.some(adjId => G.vertices[adjId].building !== null);
+    if(hasAdjBuilding) return;
+
+    if(G.phase === 'setup1' || G.phase === 'setup2') {
+      valid.push(v.id);
+    } else {
+      // Must be connected to own road
+      const hasRoad = G.edges.some(e =>
+        e.owner === G.currentPlayer &&
+        (e.v1 === v.id || e.v2 === v.id)
+      );
+      if(hasRoad) valid.push(v.id);
+    }
+  });
+  return valid;
+}
+
+function getValidRoadSpots(playerId) {
+  const pid = playerId !== undefined ? playerId : G.currentPlayer;
+  const valid = [];
+  G.edges.forEach(e => {
+    if(e.owner !== null) return;
+    // Must connect to own road, settlement, or city
+    const v1hasOwn = G.vertices[e.v1].owner === pid;
+    const v2hasOwn = G.vertices[e.v2].owner === pid;
+    const v1roadConn = G.edges.some(e2 => e2.id!==e.id && e2.owner===pid && (e2.v1===e.v1||e2.v2===e.v1));
+    const v2roadConn = G.edges.some(e2 => e2.id!==e.id && e2.owner===pid && (e2.v1===e.v2||e2.v2===e.v2));
+
+    // Check opponent doesn't block
+    const v1blocked = G.vertices[e.v1].owner !== null && G.vertices[e.v1].owner !== pid;
+    const v2blocked = G.vertices[e.v2].owner !== null && G.vertices[e.v2].owner !== pid;
+
+    if((v1hasOwn && !v1blocked) || (v2hasOwn && !v2blocked) ||
+       (v1roadConn && !v1blocked) || (v2roadConn && !v2blocked)) {
+      valid.push(e.id);
+    }
+  });
+  return valid;
+}
+
+// ---- INTERACTION ----
+function onVertexClick(vertId) {
+  if(!G || G.gameOver) return;
+  const cp = G.players[G.currentPlayer];
+  if(cp.type !== 'human') return;
+
+  if(G.mode === 'setup_settlement' || G.mode === 'place_settlement') {
+    const valid = getValidSettlementSpots();
+    if(!valid.includes(vertId)) return;
+    placeSettlement(G.currentPlayer, vertId);
+  } else if(G.mode === 'place_city') {
+    const v = G.vertices[vertId];
+    if(v.owner === G.currentPlayer && v.building === 'settlement') {
+      placeCity(G.currentPlayer, vertId);
+    }
+  }
+}
+
+function onEdgeClick(edgeId) {
+  if(!G || G.gameOver) return;
+  const cp = G.players[G.currentPlayer];
+  if(cp.type !== 'human') return;
+
+  if(G.mode === 'setup_road' || G.mode === 'place_road' || G.mode === 'road_building') {
+    const valid = getValidRoadSpots();
+    if(!valid.includes(edgeId)) return;
+    placeRoad(G.currentPlayer, edgeId);
+  }
+}
+
+function onHexClick(hexId) {
+  if(!G || G.gameOver) return;
+  const cp = G.players[G.currentPlayer];
+  if(cp.type !== 'human') return;
+
+  if(G.mode === 'place_robber') {
+    if(hexId === G.robberHex) return; // can't stay on same hex
+    moveRobber(G.currentPlayer, hexId);
+  }
+}
+
+// ---- PLACEMENT ----
+function placeSettlement(playerId, vertId) {
+  const v = G.vertices[vertId];
+  v.building = 'settlement';
+  v.owner = playerId;
+  G.players[playerId].settlements++;
+
+  // Update ports
+  if(G.portMap[vertId]) {
+    G.players[playerId].ports.add(G.portMap[vertId]);
+  }
+
+  addLog(`${G.players[playerId].name} costruisce un insediamento`);
+
+  if(G.phase === 'setup1' || G.phase === 'setup2') {
+    // In setup2, get resources for second settlement
+    if(G.phase === 'setup2') {
+      v.hexes.forEach(hi => {
+        const h = G.hexes[hi];
+        if(h.type !== 'desert') give(G.players[playerId], h.type);
+      });
+    }
+    G.mode = 'setup_road';
+  } else {
+    G.mode = null;
+    spend(G.players[playerId], COSTS.settlement);
+  }
+
+  refreshBoard();
+  renderSidebar();
+  renderRightPanel();
+  highlightAvailable();
+
+  if(G.phase === 'setup1' || G.phase === 'setup2') {
+    setTimeout(() => cpuAutoAction(), 300);
+  }
+}
+
+function placeRoad(playerId, edgeId) {
+  const e = G.edges[edgeId];
+  e.owner = playerId;
+  G.players[playerId].roads++;
+
+  if(G.mode !== 'setup_road' && G.mode !== 'road_building') {
+    spend(G.players[playerId], COSTS.road);
+  }
+
+  addLog(`${G.players[playerId].name} costruisce una strada`);
+  updateLongestRoad();
+
+  if(G.mode === 'road_building') {
+    G.roadBuildingCount++;
+    if(G.roadBuildingCount >= 2) {
+      G.mode = null;
+      G.roadBuildingCount = 0;
+    }
+  } else {
+    G.mode = null;
+  }
+
+  if(G.phase === 'setup1' || G.phase === 'setup2') {
+    G.mode = null;
+    advanceSetup();
+  }
+
+  refreshBoard();
+  renderSidebar();
+  renderRightPanel();
+
+  if(G.phase === 'setup1' || G.phase === 'setup2') {
+    setTimeout(() => cpuAutoAction(), 500);
+  } else {
+    checkWin();
+  }
+}
+
+function placeCity(playerId, vertId) {
+  const v = G.vertices[vertId];
+  v.building = 'city';
+  G.players[playerId].settlements--;
+  G.players[playerId].cities++;
+  spend(G.players[playerId], COSTS.city);
+  G.mode = null;
+  addLog(`${G.players[playerId].name} costruisce una città`);
+  refreshBoard();
+  renderSidebar();
+  renderRightPanel();
+  checkWin();
+}
+
+// ---- SETUP PHASE ----
+function beginSetup() {
+  G.phase = 'setup1';
+  G.setupPhase = 1;
+  // Build order for setup1: 0,1,2,...,n-1
+  // setup2: n-1,...,1,0
+  const n = G.players.length;
+  G.setupOrder = [
+    ...Array.from({length:n},(_,i)=>i),
+    ...Array.from({length:n},(_,i)=>n-1-i)
+  ];
+  G.setupIdx = 0;
+  G.currentPlayer = G.setupOrder[0];
+  G.mode = 'setup_settlement';
+
+  updateHUD();
+  refreshBoard();
+  renderSidebar();
+  renderRightPanel();
+
+  setTimeout(() => cpuAutoAction(), 500);
+}
+
+function advanceSetup() {
+  G.setupIdx++;
+  if(G.setupIdx >= G.setupOrder.length) {
+    // Start main game
+    G.phase = 'main';
+    G.currentPlayer = 0;
+    G.turn = 1;
+    G.mode = null;
+    G.diceRolled = false;
+    addLog('La partita ha inizio!', true);
+    updateHUD();
+    refreshBoard();
+    renderSidebar();
+    renderRightPanel();
+    startTurnTimer();
+    setTimeout(() => cpuAutoAction(), 800);
+    return;
+  }
+
+  G.currentPlayer = G.setupOrder[G.setupIdx];
+  if(G.setupIdx >= G.players.length) G.setupPhase = 2;
+  G.phase = G.setupPhase === 1 ? 'setup1' : 'setup2';
+  G.mode = 'setup_settlement';
+
+  updateHUD();
+  refreshBoard();
+  renderSidebar();
+  renderRightPanel();
+}
+
+// ---- DICE ----
+function rollDice() {
+  if(!G || G.gameOver) return;
+  if(G.phase !== 'main') return;
+  if(G.diceRolled) return;
+  const cp = G.players[G.currentPlayer];
+  if(cp.type !== 'human') return;
+
+  executeRollDice();
+}
+
+function executeRollDice() {
+  const d1 = Math.floor(Math.random()*6)+1;
+  const d2 = Math.floor(Math.random()*6)+1;
+  G.dice = [d1,d2];
+  G.diceRolled = true;
+
+  // Animate dice
+  const die1 = document.getElementById('die1');
+  const die2 = document.getElementById('die2');
+  die1.classList.add('rolling');
+  die2.classList.add('rolling');
+  setTimeout(() => {
+    die1.textContent = d1;
+    die2.textContent = d2;
+    document.getElementById('dice-sum').textContent = d1+d2;
+    die1.classList.remove('rolling');
+    die2.classList.remove('rolling');
+  }, 400);
+
+  const sum = d1+d2;
+  addLog(`${G.players[G.currentPlayer].name} tira: ${d1}+${d2} = ${sum}`, true);
+
+  setTimeout(() => {
+    if(sum === 7) {
+      handleSeven();
+    } else {
+      distributeResources(sum);
+    }
+    highlightAvailable();
+    renderSidebar();
+    renderRightPanel();
+  }, 500);
+}
+
+function distributeResources(sum) {
+  G.hexes.forEach(hex => {
+    if(hex.token !== sum || hex.hasRobber) return;
+    G.vertices.forEach(v => {
+      if(!v.hexes.includes(hex.id) || v.building === null) return;
+      const amount = v.building === 'city' ? 2 : 1;
+      give(G.players[v.owner], hex.type, amount);
+    });
+  });
+  addLog(`Risorse distribuite per il ${sum}`);
+}
+
+function handleSeven() {
+  addLog('⚔ Brigante! Chi ha >7 risorse scarta la metà!', true);
+
+  // Find players needing to discard
+  G.discardQueue = [];
+  G.players.forEach(p => {
+    const total = totalRes(p);
+    if(total > 7) {
+      const toDiscard = Math.floor(total/2);
+      G.discardQueue.push({ playerId: p.id, amount: toDiscard, discarded: {} });
+    }
+  });
+
+  // Process discard queue
+  processDiscardQueue();
+}
+
+function processDiscardQueue() {
+  if(G.discardQueue.length === 0) {
+    // Now activate robber
+    G.mode = 'place_robber';
+    addLog('Sposta il brigante su un territorio', true);
+    if(G.players[G.currentPlayer].type === 'cpu') {
+      cpuPlaceRobber();
+    } else {
+      openModal('modal-robber');
+    }
+    updateHUD();
+    renderRightPanel();
+    return;
+  }
+
+  const entry = G.discardQueue[0];
+  const p = G.players[entry.playerId];
+
+  if(p.type === 'cpu') {
+    cpuDiscard(entry);
+    G.discardQueue.shift();
+    setTimeout(() => processDiscardQueue(), 500);
+  } else {
+    // Human discard
+    showDiscardModal(entry);
+  }
+}
+
+function cpuDiscard(entry) {
+  const p = G.players[entry.playerId];
+  let remaining = entry.amount;
+  // Discard least valuable resources first
+  const priority = ['lumber','brick','wool','grain','ore']; // ore most valuable
+  priority.forEach(r => {
+    while(remaining > 0 && (p.resources[r]||0) > 0) {
+      p.resources[r]--;
+      remaining--;
+    }
+  });
+  addLog(`${p.name} scarta ${entry.amount} risorse`);
+}
+
+function showDiscardModal(entry) {
+  const p = G.players[entry.playerId];
+  document.getElementById('discard-info').textContent = `${p.name}, devi scartare ${entry.amount} risorse`;
+
+  let selected = {};
+  const updateCounter = () => {
+    const total = RESOURCES.reduce((s,r) => s + (selected[r]||0), 0);
+    document.getElementById('discard-counter').textContent = `Scartate: ${total} / ${entry.amount}`;
+    document.getElementById('discard-confirm').disabled = total !== entry.amount;
+    document.getElementById('discard-selected').textContent =
+      RESOURCES.filter(r => selected[r]).map(r => `${RES_EMOJI[r]}×${selected[r]}`).join(' ');
+  };
+
+  const btnContainer = document.getElementById('discard-res-buttons');
+  btnContainer.innerHTML = '';
+  RESOURCES.forEach(r => {
+    const max = p.resources[r]||0;
+    if(max === 0) return;
+    const btn = document.createElement('button');
+    btn.className = 'res-btn';
+    btn.textContent = `${RES_EMOJI[r]} ${RES_NAMES[r]} (${max})`;
+    btn.onclick = () => {
+      const curr = selected[r]||0;
+      if(curr < max) {
+        selected[r] = curr+1;
+        btn.classList.add('selected');
+        btn.textContent = `${RES_EMOJI[r]} ${RES_NAMES[r]} ×${selected[r]}/${max}`;
+      } else {
+        selected[r] = 0;
+        delete selected[r];
+        btn.classList.remove('selected');
+        btn.textContent = `${RES_EMOJI[r]} ${RES_NAMES[r]} (${max})`;
+      }
+      updateCounter();
+    };
+    btnContainer.appendChild(btn);
+  });
+
+  window._discardConfirm = () => {
+    RESOURCES.forEach(r => {
+      if(selected[r]) p.resources[r] -= selected[r];
+    });
+    addLog(`${p.name} scarta ${entry.amount} risorse`);
+    G.discardQueue.shift();
+    closeModal('modal-discard');
+    renderSidebar();
+    setTimeout(() => processDiscardQueue(), 300);
+  };
+
+  updateCounter();
+  openModal('modal-discard');
+}
+
+function confirmDiscard() {
+  if(window._discardConfirm) window._discardConfirm();
+}
+
+// ---- ROBBER ----
+function moveRobber(playerId, hexId) {
+  if(hexId === G.robberHex) return;
+  G.hexes[G.robberHex].hasRobber = false;
+  G.robberHex = hexId;
+  G.hexes[hexId].hasRobber = true;
+  G.mode = null;
+
+  closeModal('modal-robber');
+  addLog(`${G.players[playerId].name} sposta il brigante`);
+
+  // Find stealable players
+  const targets = getStealTargets(playerId, hexId);
+  refreshBoard();
+
+  if(targets.length > 0) {
+    showStealModal(playerId, targets);
+  } else {
+    renderRightPanel();
+    setTimeout(() => cpuAutoAction(), 300);
+  }
+}
+
+function getStealTargets(playerId, hexId) {
+  const targets = new Set();
+  G.vertices.forEach(v => {
+    if(!v.hexes.includes(hexId)) return;
+    if(v.owner === null || v.owner === playerId) return;
+    if(totalRes(G.players[v.owner]) > 0) targets.add(v.owner);
+  });
+  return [...targets];
+}
+
+function showStealModal(playerId, targets) {
+  const container = document.getElementById('steal-targets');
+  container.innerHTML = '';
+  targets.forEach(tid => {
+    const p = G.players[tid];
+    const btn = document.createElement('button');
+    btn.className = 'modal-btn';
+    btn.innerHTML = `<span style="color:${p.color}">●</span> ${p.name}<br><small>${totalRes(p)} risorse</small>`;
+    btn.onclick = () => { stealResource(playerId, tid); closeModal('modal-steal'); };
+    container.appendChild(btn);
+  });
+
+  if(G.players[playerId].type !== 'human') {
+    // CPU steals randomly
+    const target = targets[Math.floor(Math.random()*targets.length)];
+    stealResource(playerId, target);
+    return;
+  }
+  openModal('modal-steal');
+}
+
+function stealResource(fromId, toId) {
+  const from = G.players[toId]; // steal FROM this player
+  const available = RESOURCES.filter(r => (from.resources[r]||0) > 0);
+  if(available.length === 0) return;
+  const res = available[Math.floor(Math.random()*available.length)];
+  from.resources[res]--;
+  give(G.players[fromId], res);
+  addLog(`${G.players[fromId].name} ruba 1 ${RES_NAMES[res]} da ${G.players[toId].name}`, true);
+  renderSidebar();
+  renderRightPanel();
+  setTimeout(() => cpuAutoAction(), 300);
+}
+
+function skipSteal() { closeModal('modal-steal'); setTimeout(() => cpuAutoAction(), 300); }
+function cancelRobber() { closeModal('modal-robber'); G.mode = null; renderRightPanel(); }
+
+// ---- DEV CARDS ----
+function buyDevCard() {
+  if(!G || G.gameOver) return;
+  const cp = G.players[G.currentPlayer];
+  if(!G.diceRolled || cp.type !== 'human') return;
+  if(!canAfford(cp, COSTS.devcard)) return;
+  if(G.deck.length === 0) { addLog('Mazzo esaurito!'); return; }
+
+  spend(cp, COSTS.devcard);
+  const card = G.deck.pop();
+  cp.devCards.push({ type: card, usedThisTurn: true }); // can't use same turn
+  G.players[G.currentPlayer].newDevCard = card;
+
+  if(card === 'vp') {
+    addLog(`${cp.name} compra una carta sviluppo ⭐ (punto vittoria!)`, true);
+    checkWin();
+  } else {
+    addLog(`${cp.name} compra una carta sviluppo 🎴`);
+  }
+
+  renderSidebar();
+  renderRightPanel();
+}
+
+function useDevCard(cardIdx) {
+  if(!G || G.gameOver) return;
+  const cp = G.players[G.currentPlayer];
+  if(cp.type !== 'human') return;
+  if(cp.usedDevCard) { addLog('Hai già usato una carta questo turno'); return; }
+
+  const card = cp.devCards[cardIdx];
+  if(!card || card.usedThisTurn) return;
+  if(card.type === 'vp') return; // VP cards are passive
+
+  card.usedThisTurn = true;
+  card.used = true;
+  cp.usedDevCard = true;
+
+  // Execute card
+  switch(card.type) {
+    case 'knight':
+      cp.knightCount++;
+      updateLargestArmy();
+      G.mode = 'place_robber';
+      addLog(`${cp.name} gioca un Cavaliere!`, true);
+      openModal('modal-robber');
+      break;
+    case 'road_building':
+      G.mode = 'road_building';
+      G.roadBuildingCount = 0;
+      addLog(`${cp.name} gioca Costruzione Strade!`, true);
+      openModal('modal-road-building');
+      break;
+    case 'year_of_plenty':
+      showYearOfPlentyModal();
+      break;
+    case 'monopoly':
+      showMonopolyModal();
+      break;
+  }
+
+  // Remove used card
+  cp.devCards.splice(cardIdx, 1);
+  renderRightPanel();
+  renderSidebar();
+}
+
+function showYearOfPlentyModal() {
+  let picks = [];
+  const container = document.getElementById('yop-selections');
+  container.innerHTML = '';
+
+  RESOURCES.forEach(r => {
+    const row = document.createElement('div');
+    row.style.cssText = 'display:flex;align-items:center;gap:0.5rem;margin:4px 0;';
+    row.innerHTML = `
+      <span style="min-width:80px;color:var(--parchment-dark);font-size:0.8rem;">${RES_EMOJI[r]} ${RES_NAMES[r]}</span>
+      <button class="modal-btn" onclick="yopPick('${r}',this)">+1</button>
+    `;
+    container.appendChild(row);
+  });
+
+  window._yopPicks = [];
+  window._yopConfirm = () => {
+    if(window._yopPicks.length !== 2) return;
+    const cp = G.players[G.currentPlayer];
+    window._yopPicks.forEach(r => give(cp, r));
+    addLog(`${cp.name} usa Anno del Benessere: ${window._yopPicks.map(r=>RES_NAMES[r]).join(', ')}`, true);
+    closeModal('modal-year-of-plenty');
+    renderRightPanel();
+    renderSidebar();
+  };
+  document.getElementById('yop-confirm').disabled = true;
+
+  openModal('modal-year-of-plenty');
+}
+
+window.yopPick = (res, btn) => {
+  if(window._yopPicks.length >= 2) return;
+  window._yopPicks.push(res);
+  btn.textContent = '✓';
+  btn.disabled = true;
+  if(window._yopPicks.length === 2) {
+    document.getElementById('yop-confirm').disabled = false;
+  }
+};
+
+function confirmYearOfPlenty() {
+  if(window._yopConfirm) window._yopConfirm();
+}
+
+function showMonopolyModal() {
+  const container = document.getElementById('monopoly-res');
+  container.innerHTML = '';
+  RESOURCES.forEach(r => {
+    const btn = document.createElement('button');
+    btn.className = 'modal-btn';
+    btn.innerHTML = `${RES_EMOJI[r]}<br>${RES_NAMES[r]}`;
+    btn.onclick = () => {
+      executeMonopoly(r);
+      closeModal('modal-monopoly');
+    };
+    container.appendChild(btn);
+  });
+  openModal('modal-monopoly');
+}
+
+function executeMonopoly(res) {
+  const cp = G.players[G.currentPlayer];
+  let total = 0;
+  G.players.forEach(p => {
+    if(p.id === G.currentPlayer) return;
+    const amount = p.resources[res]||0;
+    total += amount;
+    p.resources[res] = 0;
+  });
+  give(cp, res, total);
+  addLog(`${cp.name} usa Monopolio su ${RES_NAMES[res]}: ottiene ${total}!`, true);
+  renderRightPanel();
+  renderSidebar();
+}
+
+// ---- TRADE ----
+let tradeState = { give: null, get: null };
+
+function openTradeModal() {
+  if(!G || G.gameOver) return;
+  const cp = G.players[G.currentPlayer];
+  if(!G.diceRolled || cp.type !== 'human') return;
+
+  tradeState = { give: null, get: null };
+
+  // Give buttons
+  const giveContainer = document.getElementById('trade-give-res');
+  giveContainer.innerHTML = '';
+  RESOURCES.forEach(r => {
+    const ratio = getTradeRatio(cp, r);
+    const have = cp.resources[r]||0;
+    const btn = document.createElement('button');
+    btn.className = 'res-btn';
+    btn.innerHTML = `${RES_EMOJI[r]} ${RES_NAMES[r]}<br><small style="color:var(--parchment-dark)">${ratio}:1 (${have})</small>`;
+    btn.disabled = have < ratio;
+    btn.onclick = () => {
+      document.querySelectorAll('#trade-give-res .res-btn').forEach(b => b.classList.remove('selected'));
+      btn.classList.add('selected');
+      tradeState.give = r;
+      updateTradeRateLabel();
+    };
+    giveContainer.appendChild(btn);
+  });
+
+  // Get buttons
+  const getContainer = document.getElementById('trade-get-res');
+  getContainer.innerHTML = '';
+  RESOURCES.forEach(r => {
+    const btn = document.createElement('button');
+    btn.className = 'res-btn';
+    btn.innerHTML = `${RES_EMOJI[r]} ${RES_NAMES[r]}`;
+    btn.onclick = () => {
+      document.querySelectorAll('#trade-get-res .res-btn').forEach(b => b.classList.remove('selected'));
+      btn.classList.add('selected');
+      tradeState.get = r;
+    };
+    getContainer.appendChild(btn);
+  });
+
+  document.getElementById('trade-rate-label').textContent = 'Seleziona una risorsa da offrire';
+  openModal('modal-trade');
+}
+
+function updateTradeRateLabel() {
+  if(!tradeState.give) return;
+  const cp = G.players[G.currentPlayer];
+  const ratio = getTradeRatio(cp, tradeState.give);
+  document.getElementById('trade-rate-label').textContent = `Tasso: ${ratio}:1`;
+}
+
+function executeTrade() {
+  if(!tradeState.give || !tradeState.get) { addLog('Seleziona entrambe le risorse!'); return; }
+  if(tradeState.give === tradeState.get) { addLog('Risorse uguali!'); return; }
+
+  const cp = G.players[G.currentPlayer];
+  const ratio = getTradeRatio(cp, tradeState.give);
+  if((cp.resources[tradeState.give]||0) < ratio) { addLog('Risorse insufficienti!'); return; }
+
+  cp.resources[tradeState.give] -= ratio;
+  give(cp, tradeState.get);
+  addLog(`${cp.name} commercia ${ratio} ${RES_NAMES[tradeState.give]} → 1 ${RES_NAMES[tradeState.get]}`);
+  closeModal('modal-trade');
+  renderRightPanel();
+  renderSidebar();
+}
+
+// ---- PASS TURN ----
+function passTurn() {
+  if(!G || G.gameOver) return;
+  if(G.phase !== 'main') return;
+  if(G.players[G.currentPlayer].type !== 'human') return;
+  if(!G.diceRolled) { addLog('Devi prima lanciare i dadi!'); return; }
+
+  executePassTurn();
+}
+
+function executePassTurn() {
+  stopTimer();
+  G.diceRolled = false;
+  G.mode = null;
+  G.players[G.currentPlayer].usedDevCard = false;
+  // Clear new dev card flag
+  G.players[G.currentPlayer].devCards.forEach(c => { c.usedThisTurn = false; });
+  G.players[G.currentPlayer].newDevCard = null;
+
+  G.currentPlayer = (G.currentPlayer + 1) % G.players.length;
+  G.turn++;
+  G.dice = [0,0];
+  document.getElementById('die1').textContent = '?';
+  document.getElementById('die2').textContent = '?';
+  document.getElementById('dice-sum').textContent = '-';
+
+  updateHUD();
+  refreshBoard();
+  renderSidebar();
+  renderRightPanel();
+
+  addLog(`--- Turno di ${G.players[G.currentPlayer].name} ---`, true);
+
+  if(G.timerSecs > 0) startTurnTimer();
+
+  setTimeout(() => cpuAutoAction(), 600);
+}
+
+// ---- TIMER ----
+function startTurnTimer() {
+  stopTimer();
+  if(!G.timerSecs) return;
+  G.timerRemaining = G.timerSecs;
+  updateTimerDisplay();
+  G.timerInterval = setInterval(() => {
+    G.timerRemaining--;
+    updateTimerDisplay();
+    if(G.timerRemaining <= 0) {
+      stopTimer();
+      addLog(`⏰ Tempo scaduto per ${G.players[G.currentPlayer].name}!`);
+      if(G.phase === 'main' && G.diceRolled) executePassTurn();
+      else if(G.phase === 'main' && !G.diceRolled) {
+        // Force roll then pass
+        if(G.players[G.currentPlayer].type !== 'human') return;
+        executeRollDice();
+        setTimeout(() => { if(G.diceRolled) executePassTurn(); }, 1000);
+      }
+    }
+  }, 1000);
+}
+
+function stopTimer() {
+  if(G && G.timerInterval) {
+    clearInterval(G.timerInterval);
+    G.timerInterval = null;
+  }
+}
+
+function updateTimerDisplay() {
+  const el = document.getElementById('hud-timer');
+  if(!G || !G.timerSecs) { el.textContent = '--:--'; return; }
+  const m = Math.floor(G.timerRemaining/60);
+  const s = G.timerRemaining % 60;
+  el.textContent = `${m}:${s.toString().padStart(2,'0')}`;
+  el.classList.toggle('urgent', G.timerRemaining <= 15);
+}
+
+// ---- CPU AI ----
+function cpuAutoAction() {
+  if(!G || G.gameOver) return;
+  const cp = G.players[G.currentPlayer];
+  if(cp.type !== 'human') {
+    setTimeout(() => cpuTakeTurn(cp), 400);
+  }
+}
+
+function cpuTakeTurn(player) {
+  if(!G || G.gameOver) return;
+  if(G.players[G.currentPlayer].id !== player.id) return;
+
+  // Setup phase
+  if(G.phase === 'setup1' || G.phase === 'setup2') {
+    if(G.mode === 'setup_settlement') {
+      cpuPlaceSetupSettlement(player);
+    } else if(G.mode === 'setup_road') {
+      cpuPlaceSetupRoad(player);
+    }
+    return;
+  }
+
+  // Main phase
+  if(G.mode === 'place_robber') {
+    cpuPlaceRobber();
+    return;
+  }
+  if(G.mode === 'road_building') {
+    cpuPlaceRoadBuilding(player);
+    return;
+  }
+  if(G.mode === 'place_settlement') {
+    cpuPlaceSettlementAction(player);
+    return;
+  }
+  if(G.mode === 'place_road') {
+    cpuPlaceRoadAction(player);
+    return;
+  }
+  if(G.mode === 'place_city') {
+    cpuPlaceCityAction(player);
+    return;
+  }
+
+  if(!G.diceRolled) {
+    executeRollDice();
+    setTimeout(() => cpuTakeTurn(player), 1200);
+    return;
+  }
+
+  // Play dev cards
+  if(!player.usedDevCard && player.difficulty === 'hard') {
+    const knight = player.devCards.findIndex(c => c.type==='knight' && !c.usedThisTurn);
+    if(knight !== -1 && G.robberHex !== -1) {
+      // Use knight if can steal from leader
+      const leader = getLeader();
+      if(leader.id !== player.id) {
+        player.devCards[knight].used = true;
+        player.devCards[knight].usedThisTurn = true;
+        player.usedDevCard = true;
+        player.knightCount++;
+        updateLargestArmy();
+        player.devCards.splice(knight, 1);
+        G.mode = 'place_robber';
+        addLog(`${player.name} (CPU) gioca un Cavaliere!`, true);
+        setTimeout(() => cpuPlaceRobber(), 600);
+        return;
+      }
+    }
+  }
+
+  // Build actions
+  if(player.difficulty === 'hard') {
+    cpuHardBuildActions(player);
+  } else {
+    cpuNormalBuildActions(player);
+  }
+
+  setTimeout(() => {
+    executePassTurn();
+  }, 800);
+}
+
+function getLeader() {
+  let best = G.players[0];
+  G.players.forEach(p => { if(calcVP(p) > calcVP(best)) best = p; });
+  return best;
+}
+
+function cpuNormalBuildActions(player) {
+  // Normal CPU: try to build things in sensible order, may skip or make errors
+  const roll = Math.random();
+
+  // Sometimes trade
+  if(roll < 0.3 && totalRes(player) >= 6) {
+    cpuTrade(player);
+  }
+
+  // Try dev card with 40% chance
+  if(!player.usedDevCard && Math.random() < 0.4) {
+    const card = player.devCards.find(c => !c.usedThisTurn && c.type !== 'vp');
+    if(card) {
+      cpuUseDevCard(player, card);
+      return;
+    }
+  }
+
+  // Build settlement
+  if(canAfford(player, COSTS.settlement)) {
+    const spots = getValidSettlementSpots();
+    if(spots.length > 0) {
+      const spot = spots[Math.floor(Math.random()*spots.length)];
+      G.mode = 'place_settlement';
+      placeSettlement(player.id, spot);
+      return;
+    }
+  }
+
+  // Build road
+  if(Math.random() < 0.6 && canAfford(player, COSTS.road)) {
+    const spots = getValidRoadSpots(player.id);
+    if(spots.length > 0) {
+      G.mode = 'place_road';
+      placeRoad(player.id, spots[Math.floor(Math.random()*spots.length)]);
+      return;
+    }
+  }
+
+  // Build city
+  if(canAfford(player, COSTS.city)) {
+    const spots = G.vertices.filter(v => v.owner===player.id && v.building==='settlement');
+    if(spots.length > 0) {
+      G.mode = 'place_city';
+      placeCity(player.id, spots[Math.floor(Math.random()*spots.length)].id);
+      return;
+    }
+  }
+
+  // Buy dev card
+  if(canAfford(player, COSTS.devcard) && G.deck.length > 0 && Math.random() < 0.5) {
+    spend(player, COSTS.devcard);
+    const card = G.deck.pop();
+    player.devCards.push({ type: card, usedThisTurn: true });
+    addLog(`${player.name} (CPU) compra carta sviluppo`);
+    renderSidebar();
+  }
+}
+
+function cpuHardBuildActions(player) {
+  // Hard CPU: strategic priority
+  // 1. Use dev cards if beneficial
+  if(!player.usedDevCard) {
+    const yop = player.devCards.findIndex(c => c.type==='year_of_plenty' && !c.usedThisTurn);
+    const mono = player.devCards.findIndex(c => c.type==='monopoly' && !c.usedThisTurn);
+    const rb = player.devCards.findIndex(c => c.type==='road_building' && !c.usedThisTurn);
+
+    if(yop !== -1) {
+      player.devCards[yop].usedThisTurn = true;
+      player.devCards[yop].used = true;
+      player.usedDevCard = true;
+      // Pick 2 most needed resources
+      const needed = cpuGetNeededResources(player);
+      give(player, needed[0]);
+      give(player, needed[1]||needed[0]);
+      player.devCards.splice(yop, 1);
+      addLog(`${player.name} (CPU) usa Anno del Benessere`, true);
+    } else if(mono !== -1 && Math.random() < 0.7) {
+      player.devCards[mono].usedThisTurn = true;
+      player.devCards[mono].used = true;
+      player.usedDevCard = true;
+      // Pick most abundant resource among others
+      const res = cpuBestMonopoly();
+      player.devCards.splice(mono, 1);
+      executeMonopolyForCpu(player.id, res);
+    } else if(rb !== -1) {
+      player.devCards[rb].usedThisTurn = true;
+      player.devCards[rb].used = true;
+      player.usedDevCard = true;
+      player.devCards.splice(rb, 1);
+      G.mode = 'road_building';
+      G.roadBuildingCount = 0;
+      addLog(`${player.name} (CPU) usa Costruzione Strade`, true);
+      cpuPlaceRoadBuilding(player);
+      return;
+    }
+  }
+
+  // Trade to get needed resources
+  cpuHardTrade(player);
+
+  // Build in priority: city > settlement > road > dev card
+  let built = false;
+
+  // City
+  if(!built && canAfford(player, COSTS.city)) {
+    const spot = G.vertices.find(v => v.owner===player.id && v.building==='settlement');
+    if(spot) {
+      G.mode = 'place_city';
+      placeCity(player.id, spot.id);
+      built = true;
+    }
+  }
+
+  // Settlement
+  if(!built && canAfford(player, COSTS.settlement)) {
+    const spots = getValidSettlementSpots();
+    if(spots.length > 0) {
+      const best = cpuBestSettlementSpot(spots);
+      G.mode = 'place_settlement';
+      placeSettlement(player.id, best);
+      built = true;
+    }
+  }
+
+  // Dev card (if close to largest army or random)
+  if(!built && canAfford(player, COSTS.devcard) && G.deck.length > 0) {
+    if(player.knightCount >= 2 || Math.random() < 0.4) {
+      spend(player, COSTS.devcard);
+      const card = G.deck.pop();
+      player.devCards.push({ type: card, usedThisTurn: true });
+      if(card === 'vp') checkWin();
+      addLog(`${player.name} (CPU) compra carta sviluppo`);
+      renderSidebar();
+    }
+  }
+
+  // Road (strategic: expand toward good spots)
+  if(!built && canAfford(player, COSTS.road)) {
+    const spots = getValidRoadSpots(player.id);
+    if(spots.length > 0) {
+      const best = cpuBestRoadSpot(player.id, spots);
+      G.mode = 'place_road';
+      placeRoad(player.id, best);
+    }
+  }
+}
+
+function cpuGetNeededResources(player) {
+  // What resources does this player lack most?
+  const goals = [COSTS.city, COSTS.settlement, COSTS.road];
+  const needs = {};
+  goals.forEach(cost => {
+    Object.entries(cost).forEach(([r,n]) => {
+      const have = player.resources[r]||0;
+      if(have < n) needs[r] = (needs[r]||0) + (n-have);
+    });
+  });
+  const sorted = RESOURCES.slice().sort((a,b) => (needs[b]||0) - (needs[a]||0));
+  return sorted.filter(r => (needs[r]||0) > 0).concat(sorted);
+}
+
+function cpuBestMonopoly() {
+  const totals = {};
+  RESOURCES.forEach(r => {
+    totals[r] = G.players.reduce((s,p) => {
+      if(p.id === G.currentPlayer) return s;
+      return s + (p.resources[r]||0);
+    }, 0);
+  });
+  return RESOURCES.reduce((a,b) => totals[a]>totals[b]?a:b);
+}
+
+function executeMonopolyForCpu(playerId, res) {
+  const cp = G.players[playerId];
+  let total = 0;
+  G.players.forEach(p => {
+    if(p.id === playerId) return;
+    total += p.resources[res]||0;
+    p.resources[res] = 0;
+  });
+  give(cp, res, total);
+  addLog(`${cp.name} (CPU) usa Monopolio su ${RES_NAMES[res]}: ottiene ${total}!`, true);
+}
+
+function cpuBestSettlementSpot(spots) {
+  // Score each spot: sum of probability of adjacent hexes
+  const probMap = { 2:1,3:2,4:3,5:4,6:5,8:5,9:4,10:3,11:2,12:1 };
+  let best = spots[0], bestScore = -1;
+  spots.forEach(vid => {
+    const v = G.vertices[vid];
+    let score = 0;
+    v.hexes.forEach(hi => {
+      const h = G.hexes[hi];
+      if(h.token) score += probMap[h.token]||0;
+      // Bonus for port
+      if(G.portMap[vid]) score += 3;
+    });
+    if(score > bestScore) { bestScore = score; best = vid; }
+  });
+  return best;
+}
+
+function cpuBestRoadSpot(playerId, spots) {
+  // Choose road that extends toward best settlement spots
+  const probMap = { 2:1,3:2,4:3,5:4,6:5,8:5,9:4,10:3,11:2,12:1 };
+  let best = spots[0], bestScore = -1;
+  spots.forEach(eid => {
+    const e = G.edges[eid];
+    let score = 0;
+    [e.v1, e.v2].forEach(vid => {
+      const v = G.vertices[vid];
+      if(v.building !== null) return;
+      v.hexes.forEach(hi => {
+        const h = G.hexes[hi];
+        if(h.token) score += probMap[h.token]||0;
+      });
+    });
+    if(score > bestScore) { bestScore = score; best = eid; }
+  });
+  return best;
+}
+
+function cpuHardTrade(player) {
+  // Trade excess resources for needed ones
+  const needed = cpuGetNeededResources(player);
+  RESOURCES.forEach(r => {
+    const ratio = getTradeRatio(player, r);
+    if((player.resources[r]||0) >= ratio + 2) {
+      // Trade this excess
+      const want = needed.find(n => n !== r);
+      if(want) {
+        player.resources[r] -= ratio;
+        give(player, want);
+        addLog(`${player.name} (CPU) commercia ${ratio} ${RES_NAMES[r]} → 1 ${RES_NAMES[want]}`);
+      }
+    }
+  });
+}
+
+function cpuTrade(player) {
+  RESOURCES.forEach(r => {
+    const ratio = getTradeRatio(player, r);
+    if((player.resources[r]||0) >= ratio + 1) {
+      const want = RESOURCES.find(w => w !== r);
+      if(want) {
+        player.resources[r] -= ratio;
+        give(player, want);
+      }
+    }
+  });
+}
+
+function cpuUseDevCard(player, card) {
+  card.used = true;
+  card.usedThisTurn = true;
+  player.usedDevCard = true;
+
+  switch(card.type) {
+    case 'knight':
+      player.knightCount++;
+      updateLargestArmy();
+      G.mode = 'place_robber';
+      addLog(`${player.name} (CPU) gioca Cavaliere!`, true);
+      const idx = player.devCards.indexOf(card);
+      if(idx !== -1) player.devCards.splice(idx, 1);
+      setTimeout(() => cpuPlaceRobber(), 400);
+      return;
+    case 'year_of_plenty': {
+      const needed = cpuGetNeededResources(player);
+      give(player, needed[0]);
+      give(player, needed[1]||needed[0]);
+      const idx2 = player.devCards.indexOf(card);
+      if(idx2 !== -1) player.devCards.splice(idx2, 1);
+      addLog(`${player.name} (CPU) usa Anno del Benessere`);
+      break;
+    }
+    case 'monopoly': {
+      const res = cpuBestMonopoly();
+      executeMonopolyForCpu(player.id, res);
+      const idx3 = player.devCards.indexOf(card);
+      if(idx3 !== -1) player.devCards.splice(idx3, 1);
+      break;
+    }
+    case 'road_building': {
+      G.mode = 'road_building';
+      G.roadBuildingCount = 0;
+      const idx4 = player.devCards.indexOf(card);
+      if(idx4 !== -1) player.devCards.splice(idx4, 1);
+      addLog(`${player.name} (CPU) usa Costruzione Strade`);
+      setTimeout(() => cpuPlaceRoadBuilding(player), 400);
+      return;
+    }
+  }
+  renderSidebar();
+}
+
+function cpuPlaceRobber() {
+  // Move robber to best hex (most opponent settlements, not already there)
+  const probMap = { 2:1,3:2,4:3,5:4,6:5,8:5,9:4,10:3,11:2,12:1 };
+  let bestHex = -1, bestScore = -1;
+  G.hexes.forEach(hex => {
+    if(hex.id === G.robberHex) return;
+    let score = 0;
+    G.vertices.forEach(v => {
+      if(!v.hexes.includes(hex.id) || v.building === null) return;
+      if(v.owner !== G.currentPlayer) {
+        score += (v.building==='city'?2:1) * (probMap[hex.token]||1);
+        // Prefer leader
+        if(v.owner === getLeader().id) score += 3;
+      }
+    });
+    if(score > bestScore) { bestScore = score; bestHex = hex.id; }
+  });
+
+  if(bestHex === -1) {
+    // Just pick any hex that's not desert and not current
+    bestHex = G.hexes.find(h => h.id !== G.robberHex && h.type !== 'desert')?.id || 0;
+  }
+
+  moveRobber(G.currentPlayer, bestHex);
+  closeModal('modal-robber');
+}
+
+function cpuPlaceRoadBuilding(player) {
+  const spots = getValidRoadSpots(player.id);
+  if(spots.length === 0) {
+    G.mode = null;
+    G.roadBuildingCount = 0;
+    renderRightPanel();
+    setTimeout(() => cpuTakeTurn(player), 400);
+    return;
+  }
+  const spot = cpuBestRoadSpot(player.id, spots);
+  placeRoad(player.id, spot);
+  if(G.mode === 'road_building') {
+    setTimeout(() => cpuPlaceRoadBuilding(player), 500);
+  } else {
+    setTimeout(() => cpuTakeTurn(player), 500);
+  }
+}
+
+function cpuPlaceSettlementAction(player) {
+  const spots = getValidSettlementSpots();
+  if(spots.length === 0) { G.mode = null; return; }
+  const best = player.difficulty==='hard' ? cpuBestSettlementSpot(spots) : spots[Math.floor(Math.random()*spots.length)];
+  placeSettlement(player.id, best);
+}
+
+function cpuPlaceRoadAction(player) {
+  const spots = getValidRoadSpots(player.id);
+  if(spots.length === 0) { G.mode = null; return; }
+  const spot = player.difficulty==='hard' ? cpuBestRoadSpot(player.id, spots) : spots[Math.floor(Math.random()*spots.length)];
+  placeRoad(player.id, spot);
+}
+
+function cpuPlaceCityAction(player) {
+  const spots = G.vertices.filter(v => v.owner===player.id && v.building==='settlement');
+  if(spots.length === 0) { G.mode = null; return; }
+  const spot = spots[Math.floor(Math.random()*spots.length)];
+  placeCity(player.id, spot.id);
+}
+
+function cpuPlaceSetupSettlement(player) {
+  const spots = getValidSettlementSpots();
+  if(spots.length === 0) return;
+  const best = player.difficulty==='hard' ? cpuBestSettlementSpot(spots) : spots[Math.floor(Math.random()*spots.length)];
+  placeSettlement(player.id, best);
+}
+
+function cpuPlaceSetupRoad(player) {
+  const spots = getValidRoadSpots(player.id);
+  if(spots.length === 0) return;
+  const spot = player.difficulty==='hard' ? cpuBestRoadSpot(player.id, spots) : spots[Math.floor(Math.random()*spots.length)];
+  placeRoad(player.id, spot);
+}
+
+// ---- HUD ----
+function updateHUD() {
+  if(!G) return;
+  const cp = G.players[G.currentPlayer];
+  const phaseNames = { setup1:'Piazzamento (1)', setup2:'Piazzamento (2)', main:'Gioco Principale' };
+  document.getElementById('hud-phase').textContent = `${cp.name}`;
+  document.getElementById('hud-turn').textContent = G.phase==='main' ? `Turno ${Math.ceil(G.turn/G.players.length)}` : phaseNames[G.phase];
+}
+
+// ---- SIDEBAR ----
+function renderSidebar() {
+  if(!G) return;
+  const container = document.getElementById('players-sidebar');
+  container.innerHTML = '';
+  G.players.forEach(p => {
+    const vp = calcVP(p);
+    const div = document.createElement('div');
+    div.className = `player-card${p.id === G.currentPlayer ? ' active-player' : ''}`;
+    div.innerHTML = `
+      <div class="player-card-header">
+        <div class="player-dot" style="background:${p.color}"></div>
+        <span class="player-name">${p.name}${p.type==='cpu'?` <span style="font-size:0.6rem;color:var(--gold-dark)">[${p.difficulty==='hard'?'🔴':'🟡'}]</span>`:''}</span>
+        <span class="player-vp">⭐${vp}</span>
+      </div>
+      <div class="player-resources">
+        ${RESOURCES.map(r => {
+          const cnt = p.resources[r]||0;
+          return cnt > 0 ? `<span class="res-badge ${r}" title="${RES_NAMES[r]}">${cnt}</span>` : '';
+        }).join('')}
+      </div>
+      <div class="player-buildings">
+        🏠${p.settlements} 🏙${p.cities} 🛤${p.roads} 🎴${p.devCards.length}
+      </div>
+      ${p.longestRoad ? '<div class="special-badge">🛤 Strada Più Lunga</div>' : ''}
+      ${p.largestArmy ? '<div class="special-badge">⚔ Esercito Più Grande</div>' : ''}
+    `;
+    container.appendChild(div);
+  });
+}
+
+// ---- RIGHT PANEL ----
+function renderRightPanel() {
+  if(!G) return;
+  const cp = G.players[G.currentPlayer];
+  const isHuman = cp.type === 'human';
+  const mainPhase = G.phase === 'main';
+
+  // My resources
+  const resGrid = document.getElementById('my-resources');
+  resGrid.innerHTML = RESOURCES.map(r => `
+    <div class="my-res-item">
+      <span class="res-icon">${RES_EMOJI[r]}</span>
+      <span class="res-name" style="font-size:0.55rem;color:var(--parchment-dark)">${RES_NAMES[r].substring(0,3)}</span>
+      <span class="res-count">${cp.resources[r]||0}</span>
+    </div>
+  `).join('');
+
+  // Dev cards
+  const devList = document.getElementById('my-dev-cards');
+  devList.innerHTML = '';
+  cp.devCards.forEach((card, i) => {
+    if(card.type === 'vp') {
+      const div = document.createElement('div');
+      div.className = 'dev-card';
+      div.innerHTML = `<span class="dev-card-icon">⭐</span><span class="dev-card-name">Punto Vittoria</span>`;
+      devList.appendChild(div);
+      return;
+    }
+    const usable = isHuman && mainPhase && G.diceRolled && !cp.usedDevCard && !card.usedThisTurn;
+    const div = document.createElement('div');
+    div.className = 'dev-card';
+    div.style.opacity = usable ? '1' : '0.6';
+    div.style.cursor = usable ? 'pointer' : 'default';
+    div.innerHTML = `<span class="dev-card-icon">${DEV_NAMES[card.type].split(' ')[0]}</span><span class="dev-card-name">${DEV_NAMES[card.type].replace(/^[^ ]+ /,'')}</span>`;
+    if(usable) div.onclick = () => useDevCard(i);
+    devList.appendChild(div);
+  });
+
+  // Action buttons
+  const actionGrid = document.getElementById('action-buttons');
+  actionGrid.innerHTML = '';
+
+  if(G.phase === 'main') {
+    if(isHuman) {
+      // Roll dice
+      const rollBtn = document.createElement('button');
+      rollBtn.className = 'action-btn primary';
+      rollBtn.textContent = '🎲 Lancia Dadi';
+      rollBtn.disabled = G.diceRolled || G.mode !== null;
+      rollBtn.onclick = rollDice;
+      actionGrid.appendChild(rollBtn);
+
+      // Build
+      const buildSettlement = document.createElement('button');
+      buildSettlement.className = 'action-btn';
+      buildSettlement.innerHTML = '🏠 Insediamento<br><small style="color:var(--gold-dark)">L+M+G+La</small>';
+      buildSettlement.disabled = !G.diceRolled || !canAfford(cp, COSTS.settlement) || getValidSettlementSpots().length===0;
+      buildSettlement.onclick = () => { G.mode = 'place_settlement'; highlightAvailable(); renderRightPanel(); };
+      actionGrid.appendChild(buildSettlement);
+
+      const buildCity = document.createElement('button');
+      buildCity.className = 'action-btn';
+      buildCity.innerHTML = '🏙 Città<br><small style="color:var(--gold-dark)">2G+3Min</small>';
+      const canCity = G.diceRolled && canAfford(cp, COSTS.city) && G.vertices.some(v=>v.owner===cp.id&&v.building==='settlement');
+      buildCity.disabled = !canCity;
+      buildCity.onclick = () => { G.mode = 'place_city'; highlightAvailable(); renderRightPanel(); };
+      actionGrid.appendChild(buildCity);
+
+      const buildRoad = document.createElement('button');
+      buildRoad.className = 'action-btn';
+      buildRoad.innerHTML = '🛤 Strada<br><small style="color:var(--gold-dark)">L+M</small>';
+      buildRoad.disabled = !G.diceRolled || !canAfford(cp, COSTS.road) || getValidRoadSpots().length===0;
+      buildRoad.onclick = () => { G.mode = 'place_road'; highlightAvailable(); renderRightPanel(); };
+      actionGrid.appendChild(buildRoad);
+
+      const buyDev = document.createElement('button');
+      buyDev.className = 'action-btn';
+      buyDev.innerHTML = '🎴 Carta Dev<br><small style="color:var(--gold-dark)">G+La+Min</small>';
+      buyDev.disabled = !G.diceRolled || !canAfford(cp, COSTS.devcard) || G.deck.length===0;
+      buyDev.onclick = buyDevCard;
+      actionGrid.appendChild(buyDev);
+
+      const tradeBtn = document.createElement('button');
+      tradeBtn.className = 'action-btn';
+      tradeBtn.innerHTML = '⚖ Commercia<br><small style="color:var(--gold-dark)">Banca</small>';
+      tradeBtn.disabled = !G.diceRolled;
+      tradeBtn.onclick = openTradeModal;
+      actionGrid.appendChild(tradeBtn);
+
+      const passBtn = document.createElement('button');
+      passBtn.className = 'action-btn pass-btn';
+      passBtn.textContent = '⏭ Passa Turno';
+      passBtn.disabled = !G.diceRolled;
+      passBtn.onclick = passTurn;
+      actionGrid.appendChild(passBtn);
+    } else {
+      const info = document.createElement('div');
+      info.style.cssText = 'color:var(--parchment-dark);font-size:0.75rem;text-align:center;padding:0.5rem;';
+      info.innerHTML = `<span class="thinking-dots">CPU sta pensando</span>`;
+      actionGrid.appendChild(info);
+    }
+  } else {
+    // Setup phase
+    const info = document.createElement('div');
+    info.style.cssText = 'color:var(--parchment-dark);font-size:0.75rem;text-align:center;padding:0.5rem;';
+    const modeText = G.mode === 'setup_settlement' ? 'Posiziona un insediamento' : 'Costruisci una strada';
+    info.textContent = isHuman ? modeText : 'CPU sta posizionando...';
+    actionGrid.appendChild(info);
+  }
+}
+
+// ---- LOG ----
+function updateLog() {
+  const el = document.getElementById('game-log');
+  if(!el || !G) return;
+  el.innerHTML = G.log.slice(0,15).map(e =>
+    `<div class="log-entry${e.important?' important':''}">${e.msg}</div>`
+  ).join('');
+}
+
+// ---- WIN CHECK ----
+function checkWin() {
+  if(!G || G.gameOver) return;
+  G.players.forEach(p => {
+    const vp = calcVP(p);
+    if(vp >= G.winVP) {
+      G.gameOver = true;
+      stopTimer();
+      setTimeout(() => showWinner(p, vp), 1000);
+    }
+  });
+  renderSidebar();
+}
+
+function showWinner(player, vp) {
+  document.getElementById('winner-name').style.color = player.color;
+  document.getElementById('winner-name').textContent = player.name;
+  document.getElementById('winner-stats').textContent = `${vp} Punti Vittoria — Partita terminata!`;
+  showScreen('screen-winner');
+}
+
+// ---- MODALS ----
+function openModal(id) {
+  document.getElementById(id).classList.add('active');
+}
+function closeModal(id) {
+  document.getElementById(id).classList.remove('active');
+}
+
+// ---- PWA SERVICE WORKER ----
+if('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('/sw.js').catch(()=>{});
+}
+
+// ---- INIT ----
+renderSetupScreen();
+</script>
+</body>
+</html>
